@@ -77,7 +77,8 @@ Every prompt shares these rules, so the clean-up script can do its job:
 | thumbsup | 4 | Saving a session, "Great work today" |
 | trophy | 4 | Earning a certificate, finishing the plan |
 | sad | 4 | A streak ended, skipping today |
-| talk, walk, run, turn, sit, jump, fall, land, dragged, peek | 2–6 | Desktop roaming |
+| peek | 8 | Desktop roaming: peeks in from the screen edge, waves, steps out |
+| talk, walk, run, turn, sit, jump, fall, land, dragged | 2–6 | Desktop roaming |
 
 ### Essentials
 
@@ -288,11 +289,16 @@ Use the attached character exactly: same design, colors, proportions and pixel s
 Action: BEING PICKED UP by the back of the collar (no hand visible, the collar is pulled up). Dangling in the air, arms hanging, embarrassed or annoyed face. Legs swing: tilted left in frame 1, straight down in frame 2, tilted right in frame 3.
 ```
 
-**peek (3 frames)**
+**peek (8 frames)**
 ```text
-Use the attached character exactly: same design, colors, proportions and pixel size. Draw a sprite animation strip: ONE horizontal row of 3 frames, evenly spaced with wide gaps. Same character size in every frame, facing right. Pixel art: chunky square pixels, hard edges, 1-pixel dark outline, flat colors, no blur. Background: flat solid magenta #FF00FF. No checkerboard, shadows, ground line, borders, numbers or text. Landscape image.
+Use the attached character exactly: same design, colors, proportions and pixel size, drawn at the SAME scale as the full-body standing sprites (not a close-up). Draw a sprite animation strip: ONE horizontal row of 8 frames, evenly spaced with wide gaps. Pixel art: chunky square pixels, hard edges, 1-pixel dark outline, flat colors, no blur. Background: flat solid magenta #FF00FF. No checkerboard, shadows, ground line, borders, numbers or text. Landscape image.
 
-Action: PEEKING in from the left edge of each frame, as if leaning around a wall. Only the head and one hand are visible; the rest is cut off at the left edge of the frame. Frame 1: only the top of the head and eyes. Frame 2: half the face. Frame 3: full head and hand, smiling.
+Action: PEEK, WAVE, STEP OUT, from behind a tall wall on the left. The wall is the LEFT edge of each frame: whatever is behind it is hidden by a straight VERTICAL cut at exactly the same position in every frame. Nothing is ever cut horizontally: the visible part of the character always runs from the top of the head down to the feet, and the feet stand on the SAME ground line in every frame. The head is the same size and at the same height in every frame. Facing right.
+
+Frames 1–2 (peek): leaning out sideways from behind the wall. Frame 1: only one eye, a bit of hair and the edge of one shoe are visible past the wall. Frame 2: half of the face and half of the body are visible, curious.
+Frames 3–4 (wave): half of the body is still behind the wall, big smile; frame 3 the free hand is raised palm out, frame 4 the hand tilts in a small wave with tiny yellow wave lines.
+Frames 5–7 (step out): stepping out from behind the wall to the right, a little more of the body visible each frame: frame 5 one leg steps out, frame 6 most of the body is out, frame 7 only the back heel is still behind the wall.
+Frame 8 (stand): fully out in front of the wall, nothing cut off, in the same relaxed standing pose as the idle sprite, smiling.
 ```
 
 ## Step 3: Clean up the images
@@ -312,11 +318,12 @@ The script:
 4. lines the frames up on one ground line (jumps keep their height), and
 5. writes `strip-<action>.png` for each action, plus `buddy.json` and `preview.png`.
 
-Open **`preview.png`** and check:
+Open **`preview.png`** and check. The **blue line** is the top of idle's head and the **red line** is idle's feet, so in standing poses the head should touch the blue line.
 
-- **One action looks bigger or smaller than the rest:** image generators sometimes draw a pose at a different size. Open `make_strips.py`, add it to `SCALE_FIX` (for example `{"laugh": 1.5, "sit": 0.8}`), and run the script again.
+- **One action looks bigger or smaller than the rest** (the head pokes above the blue line, or the face looks bigger or smaller than in idle): image generators sometimes draw a pose at a different size. Open `make_strips.py`, add it to `SCALE_FIX` (for example `{"laugh": 1.5, "sit": 0.8}`), and run the script again.
 - **"found 3 frames, expected 4":** two frames touch, or a sparkle floats far away. Regenerate that action with wider gaps.
 - **A frame is cut off at the edge:** give that action a `SCALE_FIX` below 1.
+- **The peek looks too big or too small:** image generators often draw it as a close-up. Compare the face with idle's and set a `SCALE_FIX` for `peek` (for example `0.75`). The script lines up the last frame (standing) exactly like idle and keeps the wall edge in place for the others.
 
 ## Step 4: Import into Studybell
 
@@ -354,5 +361,6 @@ You can use any pixel-art or image editor instead of the script.
 - `frames` is how many frames are in that row.
 - `fps` is speed (1–60).
 - `loop` says whether the animation repeats or stops on its last frame.
+- `edge` (peek only, optional) is where the wall is in the frame, in pixels from the left. Studybell lines it up with the edge of your screen; the script fills it in for you.
 
 Only `idle` is required.

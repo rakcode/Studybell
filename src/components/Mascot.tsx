@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { animFor, moodAction, useActivePack, useReaction } from "../lib/buddy";
+import { animFor, moodAction, useActivePack, useReaction, type LoadedPack } from "../lib/buddy";
 import { Sprite } from "./Sprite";
 
 /**
@@ -80,8 +80,24 @@ function Face({ mood }: { mood: Mood }) {
 }
 
 /** The buddy in use: a custom sprite pack if one is chosen in Settings, otherwise Ding. */
-export function MascotSvg({ mood = "happy", size = 96, animate = true, action }: { mood?: Mood; size?: number; animate?: boolean; action?: string }) {
-  const custom = useActivePack();
+type MascotProps = {
+  mood?: Mood;
+  size?: number;
+  animate?: boolean;
+  action?: string;
+  flip?: boolean;
+  /** Show this buddy instead of the one in use (`pack: null` = Ding). */
+  override?: { pack: LoadedPack | null };
+};
+
+export function MascotSvg(props: MascotProps) {
+  const inner = <MascotInner {...props} />;
+  return props.flip ? <span style={{ display: "block", transform: "scaleX(-1)" }}>{inner}</span> : inner;
+}
+
+function MascotInner({ mood = "happy", size = 96, animate = true, action, override }: MascotProps) {
+  const active = useActivePack();
+  const custom = override ? override.pack : active;
   const reaction = useReaction();
   // A giggle/laugh reaction briefly takes over; buddies without it cheer instead.
   if (reaction && animate) {

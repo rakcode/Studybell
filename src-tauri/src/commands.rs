@@ -611,6 +611,51 @@ pub fn buddy_save_kit(app: AppHandle, dir: String) -> Result<String> {
     Ok(out.to_string_lossy().into_owned())
 }
 
+/// The usable screen area (above the taskbar / Dock) in logical pixels, where
+/// the roaming buddy walks.
+#[derive(Serialize)]
+pub struct Stage {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[tauri::command]
+pub fn buddy_stage(app: AppHandle) -> Result<Stage> {
+    let w = app.get_webview_window("buddy").ok_or("No buddy window")?;
+    let m = w
+        .primary_monitor()
+        .map_err(err)?
+        .ok_or("No monitor found")?;
+    let (a, s) = (m.work_area(), m.scale_factor());
+    Ok(Stage {
+        x: a.position.x as f64 / s,
+        y: a.position.y as f64 / s,
+        width: a.size.width as f64 / s,
+        height: a.size.height as f64 / s,
+    })
+}
+
+/// Move the buddy window (logical pixels, top-left corner).
+#[tauri::command]
+pub fn buddy_move(app: AppHandle, x: f64, y: f64) {
+    if let Some(w) = app.get_webview_window("buddy") {
+        let _ = w.set_position(tauri::LogicalPosition::new(x, y));
+    }
+}
+
+/// Settings → "Play a show now" / "Try now" on a buddy card (`pack` previews that buddy).
+#[tauri::command]
+pub fn buddy_roam_now(app: AppHandle, pack: Option<String>) -> Result<()> {
+    crate::start_roam(&app, pack)
+}
+
+#[tauri::command]
+pub fn buddy_roam_end(app: AppHandle) {
+    crate::end_roam(&app);
+}
+
 #[tauri::command]
 pub fn buddy_images(s: S, id: String) -> Result<std::collections::BTreeMap<String, String>> {
     buddy::images(&buddy_root(&s), &id)

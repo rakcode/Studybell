@@ -217,6 +217,7 @@ fn tick(app: &AppHandle) {
     if let Some(f) = fired {
         fire(app, f.kind);
     }
+    crate::maybe_roam(app);
     auto_backup(&st);
 }
 

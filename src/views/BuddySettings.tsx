@@ -12,13 +12,13 @@ import { Section, Toggle, input } from "../components/settings-ui";
 const MODES: { id: BuddyMode; title: string; desc: string; soon?: boolean }[] = [
   { id: "corner", title: "Stay in a corner", desc: "Sits in the bottom-right corner of the screen while you study." },
   { id: "app", title: "Inside the app only", desc: "No desktop buddy. It still appears in the app and on reminder pop-ups." },
-  { id: "roam", title: "Roam the desktop", desc: "Walks along the taskbar or Dock between sessions, and sits still while you study.", soon: true },
+  { id: "roam", title: "Roam the desktop", desc: "Pops out now and then for a little show on the taskbar or Dock. Sits in the corner while you study." },
 ];
 
 const GROUPS = [
   { id: "core", title: "Essentials", hint: "Idle is the only one you need. Anything missing falls back to Idle." },
   { id: "mood", title: "Moods", hint: "Reactions to how your plan is going." },
-  { id: "move", title: "Desktop roaming", hint: "Used once roaming arrives. You can add them now." },
+  { id: "move", title: "Desktop roaming", hint: "Used for the little shows in Roam mode." },
 ] as const;
 
 const SHEET_EXAMPLE = `{
@@ -171,7 +171,7 @@ function PackEditor({ pack, onPack, onClose }: { pack: BuddyPack; onPack: (p: Bu
   );
 }
 
-function PackCard({ name, sub, thumb, inUse, onUse, onEdit, onDelete }: { name: string; sub: string; thumb: ReactNode; inUse: boolean; onUse: () => void; onEdit?: () => void; onDelete?: () => void }) {
+function PackCard({ name, sub, thumb, inUse, onUse, onTry, onEdit, onDelete }: { name: string; sub: string; thumb: ReactNode; inUse: boolean; onUse: () => void; onTry: () => void; onEdit?: () => void; onDelete?: () => void }) {
   return (
     <div className={`flex items-center gap-3 rounded-lg border p-3 ${inUse ? "border-accent bg-accent-soft/30" : "border-line"}`}>
       <div className="grid h-[60px] w-[60px] shrink-0 place-items-center">{thumb}</div>
@@ -186,6 +186,9 @@ function PackCard({ name, sub, thumb, inUse, onUse, onEdit, onDelete }: { name: 
               Use
             </Button>
           )}
+          <Button variant="ghost" className="!px-2 !py-0.5 text-[12px]" onClick={onTry} title="Play a random show on your desktop">
+            Try now
+          </Button>
           {onEdit && (
             <Button variant="ghost" className="!px-2 !py-0.5 text-[12px]" onClick={onEdit}>
               Edit
@@ -219,6 +222,7 @@ export function BuddySection() {
   const setB = (p: Partial<typeof b>) => saveSettings({ ...settings, buddy: { ...b, ...p } });
   const replace = (p: BuddyPack) => setPacks((ps) => ps.map((x) => (x.id === p.id ? p : x)));
   const editingPack = packs.find((p) => p.id === editing) ?? null;
+  const tryShow = (id: string) => api.buddyRoamNow(id).catch((e) => toast(String(e), "error"));
 
   // Radio group keys: arrows move between the modes you can pick (skipping "coming soon").
   const modeKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -278,13 +282,31 @@ export function BuddySection() {
         })}
       </div>
 
+      {b.mode === "roam" && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px] text-ink-2">
+          Comes out about every
+          <select value={b.roamMinutes ?? 30} onChange={(e) => setB({ roamMinutes: Number(e.target.value) })} className={input}>
+            {[10, 20, 30, 45, 60, 90, 120].map((m) => (
+              <option key={m} value={m}>
+                {m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? "" : "s"}`}
+              </option>
+            ))}
+          </select>
+          <Button icon="clock" onClick={() => api.buddyRoamNow().catch((e) => toast(String(e), "error"))}>
+            Play a show now
+          </Button>
+          <span className="text-[12px] text-ink-3">Drag your buddy to pick it up; let go and it drops back onto the bar.</span>
+        </div>
+      )}
+
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
-        <PackCard name="Ding" sub="Built in" thumb={<DingSvg mood="happy" size={56} />} inUse={b.pack === "ding"} onUse={() => setB({ pack: "ding" })} />
+        <PackCard name="Ding" sub="Built in" thumb={<DingSvg mood="happy" size={56} />} inUse={b.pack === "ding"} onUse={() => setB({ pack: "ding" })} onTry={() => tryShow("ding")} />
         {packs.map((p) => (
           <PackCard
             key={p.id}
             inUse={b.pack === p.id}
             onUse={() => setB({ pack: p.id })}
+            onTry={() => tryShow(p.id)}
             name={p.name}
             sub={Object.keys(p.animations).length ? `${Object.keys(p.animations).length} of ${BUDDY_ACTIONS.length} actions` : "No images yet"}
             thumb={<PackThumb pack={p} />}

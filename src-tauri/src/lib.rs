@@ -26,6 +26,8 @@ pub struct AppState {
     pub locked: Mutex<bool>,
     /// Failed PIN attempts and when the current cool-down ends.
     pub pin_failures: Mutex<(u32, Option<std::time::Instant>)>,
+    /// Roam mode: when the next desktop show starts, and whether one is on now.
+    pub roam: Mutex<(Option<std::time::Instant>, bool)>,
 }
 
 /// Lock the main window if a PIN is set (called whenever it gets hidden).
@@ -57,6 +59,9 @@ pub fn show_buddy(app: &AppHandle) {
     let Some(w) = app.get_webview_window("buddy") else {
         return;
     };
+    // A session wins over a roaming show: sit in the corner (and take clicks for notes).
+    app.state::<AppState>().roam.lock().unwrap().1 = false;
+    let _ = w.set_focusable(true);
     let _ = w.set_size(tauri::LogicalSize::new(BUDDY_SMALL.0, BUDDY_SMALL.1));
     if let Ok(Some(m)) = w.current_monitor().or_else(|_| w.primary_monitor()) {
         let area = m.work_area();
@@ -73,6 +78,85 @@ pub fn show_buddy(app: &AppHandle) {
     let _ = w.emit("buddy:show", ());
     let _ = w.show();
     let _ = w.set_always_on_top(true);
+}
+
+fn buddy_settings(app: &AppHandle) -> buddy::BuddySettings {
+    let st = app.state::<AppState>();
+    let conn = st.db.lock().unwrap();
+    db::setting_json(&conn, "buddy").unwrap_or_default()
+}
+
+/// Start a roaming show: the buddy window appears (without taking focus) and
+/// its page plays a random sequence, then calls `end_roam`.
+pub fn start_roam(app: &AppHandle, pack: Option<String>) -> Result<(), String> {
+    let st = app.state::<AppState>();
+    if service::active_session(&st.db.lock().unwrap()).is_some() {
+        return Err("Your buddy is busy studying with you right now".into());
+    }
+    let w = app.get_webview_window("buddy").ok_or("No buddy window")?;
+    st.roam.lock().unwrap().1 = true;
+    let _ = w.set_focusable(false);
+    let _ = w.set_size(tauri::LogicalSize::new(BUDDY_SMALL.0, BUDDY_SMALL.1));
+    // Start off-screen; the page moves it into place.
+    if let Ok(Some(m)) = w.primary_monitor() {
+        let a = m.work_area();
+        let _ = w.set_position(tauri::PhysicalPosition::new(
+            a.position.x + a.size.width as i32 + 50,
+            a.position.y + a.size.height as i32,
+        ));
+    }
+    let _ = w.emit("buddy:roam", pack);
+    let _ = w.set_always_on_top(true);
+    let _ = w.show();
+    Ok(())
+}
+
+pub fn end_roam(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let was = std::mem::replace(&mut st.roam.lock().unwrap().1, false);
+    let session = service::active_session(&st.db.lock().unwrap()).is_some();
+    if was && !session {
+        hide_buddy(app);
+    }
+    if let Some(w) = app.get_webview_window("buddy") {
+        let _ = w.set_focusable(true);
+    }
+}
+
+/// Called every scheduler tick: in roam mode, bring the buddy out now and then.
+pub fn maybe_roam(app: &AppHandle) {
+    let b = buddy_settings(app);
+    let st = app.state::<AppState>();
+    let now = std::time::Instant::now();
+    let seed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64 / 1000)
+        .unwrap_or(0);
+    let mut r = st.roam.lock().unwrap();
+    if b.mode != "roam" {
+        r.0 = None;
+        return;
+    }
+    let due = match r.0 {
+        None => {
+            r.0 = Some(now + buddy::next_roam_in(b.roam_minutes, seed));
+            false
+        }
+        Some(t) => now >= t,
+    };
+    if !due || r.1 {
+        return;
+    }
+    r.0 = Some(now + buddy::next_roam_in(b.roam_minutes, seed));
+    drop(r);
+    let busy = service::active_session(&st.db.lock().unwrap()).is_some()
+        || app
+            .get_webview_window("buddy")
+            .and_then(|w| w.is_visible().ok())
+            .unwrap_or(true);
+    if !busy {
+        let _ = start_roam(app, None);
+    }
 }
 
 pub fn hide_buddy(app: &AppHandle) {
@@ -233,6 +317,7 @@ pub fn run() {
                 popup_kind: Mutex::new("manual".into()),
                 locked: Mutex::new(locked),
                 pin_failures: Mutex::new((0, None)),
+                roam: Mutex::new((None, false)),
             });
             // Windows are created here, after state is managed, so the frontend
             // never calls a command before the database is ready.
@@ -324,6 +409,10 @@ pub fn run() {
             commands::buddy_import_sheet,
             commands::buddy_images,
             commands::buddy_save_kit,
+            commands::buddy_stage,
+            commands::buddy_move,
+            commands::buddy_roam_now,
+            commands::buddy_roam_end,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

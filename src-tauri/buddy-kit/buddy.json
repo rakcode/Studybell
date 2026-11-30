@@ -211,8 +211,8 @@
     "peek": {
       "file": "strip-peek.png",
       "row": 0,
-      "frames": 3,
-      "fps": 6,
+      "frames": 8,
+      "fps": 5,
       "loop": false
     }
   }

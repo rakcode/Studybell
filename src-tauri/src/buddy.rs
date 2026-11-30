@@ -58,6 +58,8 @@ pub struct BuddySettings {
     pub mode: String,
     /// "ding" or a custom pack id.
     pub pack: String,
+    /// Roam mode: about how often (minutes) the buddy comes out for a little show.
+    pub roam_minutes: u32,
 }
 
 impl Default for BuddySettings {
@@ -65,6 +67,7 @@ impl Default for BuddySettings {
         Self {
             mode: "corner".into(),
             pack: BUILT_IN.into(),
+            roam_minutes: 30,
         }
     }
 }
@@ -87,6 +90,10 @@ pub struct Anim {
     /// None: use the action's default (idle, focus, walk… loop; wave, jump… play once).
     #[serde(default, rename = "loop")]
     pub looped: Option<bool>,
+    /// Peek only: where the wall is in the frame (px from the left), so the
+    /// app can put it on the screen edge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge: Option<u32>,
 }
 
 fn default_fps() -> u32 {
@@ -117,6 +124,15 @@ pub struct Pack {
 }
 
 // ---------------------------------------------------------------- pure checks
+
+/// Time until the next roaming show: about `minutes`, give or take 30%, so it
+/// doesn't feel like clockwork. `seed` is any changing number (e.g. the clock).
+pub fn next_roam_in(minutes: u32, seed: u64) -> std::time::Duration {
+    let base = minutes.clamp(5, 240) as u64 * 60;
+    let jitter = (seed % 61) as i64 - 30; // -30..=30 percent
+    let secs = base as i64 + base as i64 * jitter / 100;
+    std::time::Duration::from_secs(secs.max(60) as u64)
+}
 
 /// Width and height from a PNG header.
 pub fn png_size(bytes: &[u8]) -> Result<(u32, u32)> {
@@ -214,6 +230,12 @@ pub fn check_anim(action: &str, frame: Frame, (w, h): (u32, u32), a: &Anim) -> R
     }
     if a.fps == 0 || a.fps > 60 {
         return Err(format!("\"{action}\": fps must be 1–60"));
+    }
+    if a.edge.is_some_and(|e| e > frame.width) {
+        return Err(format!(
+            "\"{action}\": edge is outside the {}px frame",
+            frame.width
+        ));
     }
     Ok(())
 }
@@ -425,6 +447,7 @@ pub fn set_strip(
         frames: n,
         fps: old.map_or(default_fps(), |a| a.fps),
         looped: old.and_then(|a| a.looped),
+        edge: None,
     };
     m.frame = Some(frame);
     m.animations.insert(action.into(), anim);
@@ -626,6 +649,19 @@ mod tests {
     }
 
     #[test]
+    fn roaming_shows_are_spread_out_around_the_chosen_interval() {
+        for seed in 0..200 {
+            let d = next_roam_in(30, seed).as_secs();
+            assert!((21 * 60..=39 * 60).contains(&d), "{d}");
+        }
+        assert_eq!(
+            next_roam_in(1, 30).as_secs(),
+            5 * 60,
+            "at least every 5 minutes"
+        );
+    }
+
+    #[test]
     fn reads_png_size_and_rejects_others() {
         assert_eq!(png_size(&png(512, 64)).unwrap(), (512, 64));
         assert!(png_size(b"GIF89a.................").is_err());
@@ -685,8 +721,19 @@ mod tests {
             frames,
             fps: 8,
             looped: None,
+            edge: None,
         };
         assert!(check_anim("idle", f, (512, 256), &a(3, 8)).is_ok());
+        let walled = Anim {
+            edge: Some(40),
+            ..a(0, 8)
+        };
+        assert!(check_anim("peek", f, (512, 256), &walled).is_ok());
+        let outside = Anim {
+            edge: Some(65),
+            ..a(0, 8)
+        };
+        assert!(check_anim("peek", f, (512, 256), &outside).is_err());
         assert!(check_anim("idle", f, (512, 256), &a(4, 8))
             .unwrap_err()
             .contains("row 4"));

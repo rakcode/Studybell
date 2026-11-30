@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api, type AppSettings, type PlanView, type SessionView } from "../lib/api";
 import { localDate } from "../lib/format";
 import { useThemeSync } from "../lib/store";
@@ -8,6 +7,8 @@ import { MascotSvg, type Mood } from "../components/Mascot";
 import { NotesEditor } from "../components/notes";
 import { FinishSession, fmtMins, useElapsed } from "../components/Session";
 import { Icon } from "../components/ui";
+import { Roam } from "../components/Roam";
+import { dragUntilDropped } from "../lib/drag";
 
 /**
  * Desktop buddy (window label `buddy`): a small transparent, always-on-top Ding
@@ -22,6 +23,9 @@ export function Buddy() {
   const [tab, setTab] = useState<"notes" | "finish">("notes");
   const [mood, setMood] = useState<Mood>("focus");
   const [act, setAct] = useState<string | undefined>(undefined);
+  // Roam mode: >0 while a show plays (a new number restarts it).
+  const [roam, setRoam] = useState(0);
+  const [roamPack, setRoamPack] = useState<string | null>(null);
   const [bubble, setBubble] = useState<string | null>(null);
   const [today, setToday] = useState(localDate());
   const [log, setLog] = useState<{ body: string; at: string | null } | null>(null);
@@ -43,7 +47,12 @@ export function Buddy() {
     document.body.style.background = "transparent";
     load();
     const un = [
+      listen<string | null>("buddy:roam", (e) => {
+        setRoamPack(e.payload ?? null);
+        setRoam((n) => n + 1);
+      }),
       listen("buddy:show", () => {
+        setRoam(0);
         setExpanded(false);
         setTab("notes");
         setMood("cheer");
@@ -80,11 +89,14 @@ export function Buddy() {
   const onMouseDown = (e: React.MouseEvent) => {
     if (e.button === 0) down.current = { x: e.screenX, y: e.screenY };
   };
+  // The buddy dangles while you drag it, and settles back once you let go.
+  const [dragging, setDragging] = useState(false);
   const onMouseMove = (e: React.MouseEvent) => {
     const d = down.current;
     if (d && Math.hypot(e.screenX - d.x, e.screenY - d.y) > 4) {
       down.current = null;
-      getCurrentWindow().startDragging();
+      setDragging(true);
+      dragUntilDropped().then(() => setDragging(false));
     }
   };
   const onMouseUp = () => {
@@ -94,12 +106,25 @@ export function Buddy() {
     }
   };
 
+  if (roam) {
+    return (
+      <Roam
+        key={roam}
+        packId={roamPack}
+        onDone={() => {
+          setRoam(0);
+          api.buddyRoamEnd();
+        }}
+      />
+    );
+  }
+
   if (!expanded) {
     return (
       <div className="flex h-screen w-screen flex-col items-center justify-end pb-1 select-none" onMouseMove={onMouseMove}>
         {bubble && <div className="rise mb-1 max-w-[130px] rounded-lg bg-ink px-2 py-1 text-center text-[11.5px] leading-tight text-paper shadow">{bubble}</div>}
         <button title="Click for notes, drag to move" onMouseDown={onMouseDown} onMouseUp={onMouseUp} className="cursor-grab active:cursor-grabbing">
-          <MascotSvg mood={mood} action={act} size={92} />
+          <MascotSvg mood={mood} action={dragging ? "dragged" : act} size={92} />
         </button>
         <div className="mt-0.5 rounded-full bg-ink/85 px-2.5 py-0.5 text-[11.5px] font-medium text-paper tabular shadow">{session ? fmtMins(mins) : "…"}</div>
       </div>

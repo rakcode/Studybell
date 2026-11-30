@@ -28,7 +28,7 @@ ACTIONS = {
     "thumbsup": (4, 6, True), "trophy": (4, 6, True), "sad": (4, 4, True),
     "talk": (4, 6, True), "walk": (6, 8, True), "run": (6, 12, True), "turn": (3, 8, False),
     "sit": (2, 2, True), "jump": (4, 8, False), "fall": (2, 8, True), "land": (3, 8, False),
-    "dragged": (3, 6, True), "peek": (3, 6, False),
+    "dragged": (3, 6, True), "peek": (8, 5, False),
 }
 
 # Image generators sometimes draw a pose bigger or smaller than the rest.
@@ -36,8 +36,13 @@ ACTIONS = {
 # e.g. {"laugh": 1.5, "sit": 0.8}  (1.5 = 50% bigger)
 SCALE_FIX: dict[str, float] = {}
 
-# Poses that don't stand upright (lying, flying, peeking): centre the whole body.
-WIDE_POSES = ("laugh", "sit", "fall", "dragged", "peek")
+# Poses that don't stand upright (lying, flying): centre the whole body.
+WIDE_POSES = ("laugh", "sit", "fall", "dragged")
+# Peeking from behind a wall: in every frame but the last, the character is cut
+# off by the wall (the left edge of the frame). The last frame stands fully out,
+# placed exactly like idle; the wall edge is pinned to match, and its position
+# is saved as "edge" so Studybell can put it right on the screen edge.
+EDGE_POSES = ("peek",)
 
 BG = np.array([252, 3, 252], float)  # the magenta background
 CELL = 192                           # output frame size in pixels (square)
@@ -49,6 +54,8 @@ def key(img):
     a = np.asarray(img.convert("RGB"), float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     t = np.clip((np.minimum(r, b) - g - 70) / 100, 0, 1) * (np.abs(r - b) < 70)
+    # Pale magenta (magenta blended with white, e.g. smudges at image edges) is background too.
+    t = np.maximum(t, ((r > 235) & (b > 235) & (g < 215) & (np.abs(r - b) < 20)).astype(float))
     alpha = 1 - t
     alpha[alpha < 0.08] = 0
     rgb = np.clip((a - (1 - alpha)[..., None] * BG) / np.maximum(alpha, 1e-3)[..., None], 0, 255)
@@ -107,36 +114,58 @@ def main():
             fs.append(dict(img=crop, x0=x0, y0=y0, y1=y1, cx=x0 + np.nonzero(top)[1].mean()))
         frames[action] = (fs, fps, loop)
 
-    scale = CELL * CELL_FILL / np.median([f["y1"] - f["y0"] for f in frames["idle"][0]])
+    idle_h = np.median([f["y1"] - f["y0"] for f in frames["idle"][0]])
+    scale = CELL * CELL_FILL / idle_h
     ground = CELL - 4
     manifest = {"name": args.name, "frame": {"width": CELL, "height": CELL}, "animations": {}}
     for action, (fs, fps, loop) in frames.items():
         g = max(f["y1"] for f in fs)                  # this row's ground line; jumps keep their height
         sc = scale * SCALE_FIX.get(action, 1.0)
+        edge = None
+        if action in EDGE_POSES and len(fs) >= 2:
+            # The second-to-last frame is almost fully out: put its body where the last one stands.
+            f = fs[-2]
+            edge = max(0, round(CELL / 2 - (f["cx"] - f["x0"]) * sc))
         strip = Image.new("RGBA", (CELL * len(fs), CELL), (0, 0, 0, 0))
         for i, f in enumerate(fs):
             h, w = f["img"].shape[:2]
             im = Image.fromarray(f["img"]).resize((max(1, round(w * sc)), max(1, round(h * sc))), Image.LANCZOS)
             y = round(ground - (g - f["y0"]) * sc)
-            x = round((CELL - im.width) / 2) if action in WIDE_POSES else round(CELL / 2 - (f["cx"] - f["x0"]) * sc)
+            if edge is not None and i < len(fs) - 1:
+                x = edge  # the wall: everything left of it is hidden
+            elif action in WIDE_POSES:
+                x = round((CELL - im.width) / 2)
+            else:
+                x = round(CELL / 2 - (f["cx"] - f["x0"]) * sc)
             if y < 0 or x < 0 or x + im.width > CELL:
                 notes.append(f"{action}: frame {i + 1} is cut off at the edge; try SCALE_FIX below 1")
             strip.alpha_composite(im, (i * CELL + min(max(x, 0), max(0, CELL - im.width)), max(y, 0)))
         name = f"strip-{action}.png"
         strip.save(folder / name, optimize=True)
         manifest["animations"][action] = {"file": name, "row": 0, "frames": len(fs), "fps": fps, "loop": loop}
+        if edge is not None:
+            manifest["animations"][action]["edge"] = edge
 
     (folder / "buddy.json").write_text(json.dumps(manifest, indent=2))
 
     # A preview of every action at half size, to check sizes and alignment.
+    # Blue line: top of idle's head. Red line: idle's feet. A standing pose whose
+    # head pokes above the blue line (or stops well below it) needs a SCALE_FIX.
     half = CELL // 2
     acts = list(manifest["animations"])
-    sheet = Image.new("RGBA", (110 + 6 * half, len(acts) * half), (245, 243, 236, 255))
+    idle_alpha = np.asarray(Image.open(folder / manifest["animations"]["idle"]["file"]))[:, :CELL, 3]
+    rows = np.nonzero((idle_alpha > 40).any(1))[0]
+    top, feet = rows[0] // 2, rows[-1] // 2
+    widest = max(manifest["animations"][a]["frames"] for a in acts)
+    sheet = Image.new("RGBA", (110 + widest * half, len(acts) * half), (245, 243, 236, 255))
     d = ImageDraw.Draw(sheet)
     for i, a in enumerate(acts):
+        y = i * half
+        d.line([(110, y + top), (sheet.width, y + top)], fill=(120, 170, 220, 255))
+        d.line([(110, y + feet), (sheet.width, y + feet)], fill=(220, 120, 120, 255))
         im = Image.open(folder / manifest["animations"][a]["file"])
-        sheet.alpha_composite(im.resize((im.width // 2, im.height // 2), Image.LANCZOS), (110, i * half))
-        d.text((8, i * half + half // 2 - 6), a, fill=(40, 40, 40, 255))
+        sheet.alpha_composite(im.resize((im.width // 2, im.height // 2), Image.LANCZOS), (110, y))
+        d.text((8, y + half // 2 - 6), a, fill=(40, 40, 40, 255))
     sheet.convert("RGB").save(folder / "preview.png")
 
     print(f"Wrote {len(acts)} actions, buddy.json and preview.png to {folder.resolve()}")
