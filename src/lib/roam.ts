@@ -9,7 +9,8 @@ export type Stage = { x: number; y: number; width: number; height: number };
 
 /** One step of a show. Positions are the buddy window's top-left, in logical pixels. */
 export type Step =
-  | { t: "place"; x: number; y: number; opacity?: number }
+  /** `atWall`: shift so the peek's wall (its `edge`) sits exactly on the screen edge. */
+  | { t: "place"; x: number; y: number; opacity?: number; atWall?: boolean }
   /**
    * Play an action in place. `repeat` restarts it that many times (for short
    * one-shot animations). With `full`, a long animation (6+ frames) plays
@@ -68,7 +69,7 @@ const entrances: Record<string, Entrance> = {
   peek: (b, r) => ({
     home: b.maxX,
     steps: [
-      { t: "place", x: b.peekX, y: b.bar },
+      { t: "place", x: b.peekX, y: b.bar, atWall: true },
       { t: "do", action: "peek", ms: 750, flip: true, repeat: 2 + Math.floor(r() * 2), full: true },
       { t: "do", action: "idle", ms: 600, flip: true },
     ],
@@ -152,14 +153,10 @@ const exits: Record<string, (b: B, r: Rnd, home: number) => Step[]> = {
     { t: "do", action: "sleep", ms: 3200 },
     { t: "fade", to: 0, ms: 1200 },
   ],
-  /** Slips away: fades out right where it stands, with a last peek if it's at the edge. */
+  /** Slips away: walks off the nearby right edge, or giggles and fades out. */
   slipAway: (b, _r, home) =>
     home >= b.maxX - 300
-      ? [
-          { t: "walk", to: b.peekX },
-          { t: "do", action: "peek", ms: 700, flip: true },
-          { t: "fade", to: 0, ms: 300 },
-        ]
+      ? [{ t: "walk", to: b.maxX + WIN.w + 10 }]
       : [
           { t: "do", action: "giggle", ms: 1200 },
           { t: "fade", to: 0, ms: 500 },

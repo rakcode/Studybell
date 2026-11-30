@@ -90,6 +90,10 @@ pub struct Anim {
     /// None: use the action's default (idle, focus, walk… loop; wave, jump… play once).
     #[serde(default, rename = "loop")]
     pub looped: Option<bool>,
+    /// Peek only: where the wall is in the frame (px from the left), so the
+    /// app can put it on the screen edge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge: Option<u32>,
 }
 
 fn default_fps() -> u32 {
@@ -226,6 +230,12 @@ pub fn check_anim(action: &str, frame: Frame, (w, h): (u32, u32), a: &Anim) -> R
     }
     if a.fps == 0 || a.fps > 60 {
         return Err(format!("\"{action}\": fps must be 1–60"));
+    }
+    if a.edge.is_some_and(|e| e > frame.width) {
+        return Err(format!(
+            "\"{action}\": edge is outside the {}px frame",
+            frame.width
+        ));
     }
     Ok(())
 }
@@ -437,6 +447,7 @@ pub fn set_strip(
         frames: n,
         fps: old.map_or(default_fps(), |a| a.fps),
         looped: old.and_then(|a| a.looped),
+        edge: None,
     };
     m.frame = Some(frame);
     m.animations.insert(action.into(), anim);
@@ -710,8 +721,19 @@ mod tests {
             frames,
             fps: 8,
             looped: None,
+            edge: None,
         };
         assert!(check_anim("idle", f, (512, 256), &a(3, 8)).is_ok());
+        let walled = Anim {
+            edge: Some(40),
+            ..a(0, 8)
+        };
+        assert!(check_anim("peek", f, (512, 256), &walled).is_ok());
+        let outside = Anim {
+            edge: Some(65),
+            ..a(0, 8)
+        };
+        assert!(check_anim("peek", f, (512, 256), &outside).is_err());
         assert!(check_anim("idle", f, (512, 256), &a(4, 8))
             .unwrap_err()
             .contains("row 4"));

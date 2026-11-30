@@ -38,7 +38,10 @@ SCALE_FIX: dict[str, float] = {}
 
 # Poses that don't stand upright (lying, flying): centre the whole body.
 WIDE_POSES = ("laugh", "sit", "fall", "dragged")
-# Peeking: the wall is the left edge of every frame, so pin that edge in place.
+# Peeking from behind a wall: in every frame but the last, the character is cut
+# off by the wall (the left edge of the frame). The last frame stands fully out,
+# placed exactly like idle; the wall edge is pinned to match, and its position
+# is saved as "edge" so Studybell can put it right on the screen edge.
 EDGE_POSES = ("peek",)
 
 BG = np.array([252, 3, 252], float)  # the magenta background
@@ -114,22 +117,22 @@ def main():
     idle_h = np.median([f["y1"] - f["y0"] for f in frames["idle"][0]])
     scale = CELL * CELL_FILL / idle_h
     ground = CELL - 4
-    head_top = round(ground - idle_h * scale)  # where idle's head starts in the frame
     manifest = {"name": args.name, "frame": {"width": CELL, "height": CELL}, "animations": {}}
     for action, (fs, fps, loop) in frames.items():
         g = max(f["y1"] for f in fs)                  # this row's ground line; jumps keep their height
-        top = min(f["y0"] for f in fs)
         sc = scale * SCALE_FIX.get(action, 1.0)
+        edge = None
+        if action in EDGE_POSES and len(fs) >= 2:
+            # The second-to-last frame is almost fully out: put its body where the last one stands.
+            f = fs[-2]
+            edge = max(0, round(CELL / 2 - (f["cx"] - f["x0"]) * sc))
         strip = Image.new("RGBA", (CELL * len(fs), CELL), (0, 0, 0, 0))
         for i, f in enumerate(fs):
             h, w = f["img"].shape[:2]
             im = Image.fromarray(f["img"]).resize((max(1, round(w * sc)), max(1, round(h * sc))), Image.LANCZOS)
-            if action in EDGE_POSES:  # peeking: head at standing height, behind the wall
-                y = round(head_top + (f["y0"] - top) * sc)
-            else:
-                y = round(ground - (g - f["y0"]) * sc)
-            if action in EDGE_POSES:
-                x = 0
+            y = round(ground - (g - f["y0"]) * sc)
+            if edge is not None and i < len(fs) - 1:
+                x = edge  # the wall: everything left of it is hidden
             elif action in WIDE_POSES:
                 x = round((CELL - im.width) / 2)
             else:
@@ -140,6 +143,8 @@ def main():
         name = f"strip-{action}.png"
         strip.save(folder / name, optimize=True)
         manifest["animations"][action] = {"file": name, "row": 0, "frames": len(fs), "fps": fps, "loop": loop}
+        if edge is not None:
+            manifest["animations"][action]["edge"] = edge
 
     (folder / "buddy.json").write_text(json.dumps(manifest, indent=2))
 

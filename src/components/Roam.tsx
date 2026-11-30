@@ -86,11 +86,20 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
       await waitWhileHeld();
       if (stopped.current) return;
       switch (step.t) {
-        case "place":
-          move(step.x, step.y);
+        case "place": {
+          let x = step.x;
+          if (step.atWall && showPack) {
+            // The sprite is mirrored at the right edge, so the wall sits `edge` px from the frame's
+            // left before mirroring; shift the window so it lands right on the screen edge.
+            const peek = showPack.pack.animations.peek;
+            const f = showPack.pack.frame;
+            if (peek?.edge && f) x += (peek.edge / f.width) * SPRITE;
+          }
+          move(x, step.y);
           await settled();
           if (step.opacity !== undefined) setOpacity(step.opacity);
           return;
+        }
         case "do":
           await settled();
           setAction(step.action);

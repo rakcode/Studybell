@@ -152,7 +152,15 @@ export type BuddyMode = "roam" | "corner" | "app";
 export type BuddySettings = { mode: BuddyMode; pack: string; roamMinutes: number };
 export type AppSettings = { reminder: ReminderSettings; theme: "system" | "light" | "dark"; onboarded: boolean; buddy: BuddySettings };
 
-export type BuddyAnim = { file: string; row: number; frames: number; fps: number; loop?: boolean | null };
+export type BuddyAnim = {
+  file: string;
+  row: number;
+  frames: number;
+  fps: number;
+  loop?: boolean | null;
+  /** Peek only: where the wall is in the frame (px from the left). */
+  edge?: number | null;
+};
 export type BuddyPack = {
   id: string;
   name: string;
