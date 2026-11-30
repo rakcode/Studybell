@@ -151,7 +151,8 @@ def main():
     idle_alpha = np.asarray(Image.open(folder / manifest["animations"]["idle"]["file"]))[:, :CELL, 3]
     rows = np.nonzero((idle_alpha > 40).any(1))[0]
     top, feet = rows[0] // 2, rows[-1] // 2
-    sheet = Image.new("RGBA", (110 + 6 * half, len(acts) * half), (245, 243, 236, 255))
+    widest = max(manifest["animations"][a]["frames"] for a in acts)
+    sheet = Image.new("RGBA", (110 + widest * half, len(acts) * half), (245, 243, 236, 255))
     d = ImageDraw.Draw(sheet)
     for i, a in enumerate(acts):
         y = i * half
