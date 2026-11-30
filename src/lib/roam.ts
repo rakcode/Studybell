@@ -21,6 +21,12 @@ export type Step =
   | { t: "fade"; to: number; ms: number };
 
 export const WIN = { w: 136, h: 156 };
+/** The sprite is drawn this big, centred in the window. */
+export const SPRITE = 92;
+/** Gap between the window's side and the sprite's box. The peek frames have the
+ * "wall" at the box's edge, so peeking windows hang this far off-screen to put
+ * the wall exactly on the screen edge. */
+const EDGE_INSET = (WIN.w - SPRITE) / 2;
 /** Sprites keep a sliver of empty space under the feet; sink the window by that much so the feet touch the bar. */
 const FOOT_GAP = 2;
 export const WALK_SPEED = 55; // px per second
@@ -49,7 +55,7 @@ export function bounds(s: Stage) {
   const maxX = s.x + s.width - WIN.w;
   const at = (f: number) => Math.round(minX + (maxX - minX) * f);
   const clamp = (x: number) => Math.min(Math.max(x, minX), maxX);
-  return { bar, minX, maxX, at, clamp, below: s.y + s.height + 20, above: s.y - WIN.h };
+  return { bar, minX, maxX, at, clamp, below: s.y + s.height + 20, above: s.y - WIN.h, peekX: maxX + EDGE_INSET };
 }
 
 type B = ReturnType<typeof bounds>;
@@ -62,7 +68,7 @@ const entrances: Record<string, Entrance> = {
   peek: (b, r) => ({
     home: b.maxX,
     steps: [
-      { t: "place", x: b.maxX, y: b.bar },
+      { t: "place", x: b.peekX, y: b.bar },
       { t: "do", action: "peek", ms: 750, flip: true, repeat: 2 + Math.floor(r() * 2), full: true },
       { t: "do", action: "idle", ms: 600, flip: true },
     ],
@@ -150,7 +156,7 @@ const exits: Record<string, (b: B, r: Rnd, home: number) => Step[]> = {
   slipAway: (b, _r, home) =>
     home >= b.maxX - 300
       ? [
-          { t: "walk", to: b.maxX },
+          { t: "walk", to: b.peekX },
           { t: "do", action: "peek", ms: 700, flip: true },
           { t: "fade", to: 0, ms: 300 },
         ]

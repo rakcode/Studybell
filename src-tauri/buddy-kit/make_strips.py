@@ -36,8 +36,10 @@ ACTIONS = {
 # e.g. {"laugh": 1.5, "sit": 0.8}  (1.5 = 50% bigger)
 SCALE_FIX: dict[str, float] = {}
 
-# Poses that don't stand upright (lying, flying, peeking): centre the whole body.
-WIDE_POSES = ("laugh", "sit", "fall", "dragged", "peek")
+# Poses that don't stand upright (lying, flying): centre the whole body.
+WIDE_POSES = ("laugh", "sit", "fall", "dragged")
+# Peeking: the wall is the left edge of every frame, so pin that edge in place.
+EDGE_POSES = ("peek",)
 
 BG = np.array([252, 3, 252], float)  # the magenta background
 CELL = 192                           # output frame size in pixels (square)
@@ -118,7 +120,12 @@ def main():
             h, w = f["img"].shape[:2]
             im = Image.fromarray(f["img"]).resize((max(1, round(w * sc)), max(1, round(h * sc))), Image.LANCZOS)
             y = round(ground - (g - f["y0"]) * sc)
-            x = round((CELL - im.width) / 2) if action in WIDE_POSES else round(CELL / 2 - (f["cx"] - f["x0"]) * sc)
+            if action in EDGE_POSES:
+                x = 0
+            elif action in WIDE_POSES:
+                x = round((CELL - im.width) / 2)
+            else:
+                x = round(CELL / 2 - (f["cx"] - f["x0"]) * sc)
             if y < 0 or x < 0 or x + im.width > CELL:
                 notes.append(f"{action}: frame {i + 1} is cut off at the edge; try SCALE_FIX below 1")
             strip.alpha_composite(im, (i * CELL + min(max(x, 0), max(0, CELL - im.width)), max(y, 0)))

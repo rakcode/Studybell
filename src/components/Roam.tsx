@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api } from "../lib/api";
-import { RUN_SPEED, WALK_SPEED, bounds, buildShow, type Stage, type Step } from "../lib/roam";
+import { RUN_SPEED, SPRITE, WALK_SPEED, bounds, buildShow, type Stage, type Step } from "../lib/roam";
 import { MascotSvg } from "./Mascot";
 import { animFor, currentPack, type LoadedPack } from "../lib/buddy";
 
@@ -230,7 +230,7 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
     >
       {bubble && <div className="rise mb-1 max-w-[132px] rounded-lg bg-ink px-2 py-1 text-center text-[11.5px] leading-tight text-paper shadow">{bubble}</div>}
       <button onMouseDown={onMouseDown} onMouseUp={onMouseUp} className="block cursor-grab leading-[0] active:cursor-grabbing" aria-label="Your study buddy">
-        <MascotSvg key={take} mood="happy" action={action} flip={flip} size={92} override={preview} />
+        <MascotSvg key={take} mood="happy" action={action} flip={flip} size={SPRITE} override={preview} />
       </button>
     </div>
   );
