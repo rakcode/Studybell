@@ -135,7 +135,7 @@ export function usePackImages(pack: BuddyPack | null, version: string, set: (img
 // ---------------------------------------------------------------- reactions (giggle / laugh)
 
 /** How long each reaction plays before the buddy goes back to its mood. */
-const REACTION_MS: Record<string, number> = { giggle: 2600, thumbsup: 2600, clap: 3200, laugh: 4200 };
+const REACTION_MS: Record<string, number> = { giggle: 2600, thumbsup: 2600, clap: 3200, trophy: 3600, laugh: 4200 };
 
 let reaction: string | null = null;
 let reactionTimer: ReturnType<typeof setTimeout> | undefined;

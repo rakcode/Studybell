@@ -311,7 +311,26 @@ export function BuddySection() {
         <Button icon="upload" onClick={importSheet}>
           Import sheet (buddy.json)
         </Button>
+        <Button
+          variant="ghost"
+          icon="download"
+          onClick={async () => {
+            const dir = await open({ directory: true, title: "Where should the buddy kit go?" });
+            if (typeof dir !== "string") return;
+            try {
+              const out = await api.buddySaveKit(dir);
+              toast(`Buddy kit saved to ${out}`);
+            } catch (e) {
+              toast(String(e), "error");
+            }
+          }}
+        >
+          Download buddy kit
+        </Button>
       </div>
+      <p className="mt-2 text-[12px] text-ink-3">
+        The kit has a step-by-step guide with ready-to-paste prompts for every action, a script that cleans up AI-generated images, and an example buddy.json.
+      </p>
 
       {editingPack && <PackEditor key={editingPack.id} pack={editingPack} onPack={replace} onClose={() => setEditing(null)} />}
 

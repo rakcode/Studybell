@@ -221,4 +221,5 @@ export const api = {
   buddyRemoveAnim: (id: string, action: string) => invoke<BuddyPack>("buddy_remove_anim", { id, action }),
   buddyImportSheet: (path: string) => invoke<BuddyPack>("buddy_import_sheet", { path }),
   buddyImages: (id: string) => invoke<Record<string, string>>("buddy_images", { id }),
+  buddySaveKit: (dir: string) => invoke<string>("buddy_save_kit", { dir }),
 };

@@ -93,7 +93,7 @@ export function LockScreen() {
   return (
     <div className="grid h-full place-items-center bg-paper px-6">
       <div className="rise flex flex-col items-center text-center">
-        <Mascot mood={mood} size={110} />
+        <Mascot mood={mood} action={error ? undefined : "covereyes"} size={110} />
         <h1 className="mt-4 font-serif text-[26px] font-semibold">
           {greet}, {lock?.profile?.name ?? "there"}
         </h1>
@@ -137,7 +137,7 @@ export function ProfileSetup({ onDone }: { onDone: () => void }) {
 
   return (
     <>
-      <Mascot mood={stage === "name" ? "cheer" : "curious"} size={84}>
+      <Mascot mood={stage === "name" ? "cheer" : "curious"} action={stage === "name" ? "wave" : "covereyes"} size={84}>
         {stage === "name" ? "Hi! I'm Ding, your study bell. What should I call you?" : stage === "pin" ? `Nice to meet you, ${name}! Pick a 4–6 digit PIN to keep your notes private.` : "One more time, just to be sure."}
       </Mascot>
       <div className="mt-7">

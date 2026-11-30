@@ -323,6 +323,7 @@ pub fn run() {
             commands::buddy_remove_anim,
             commands::buddy_import_sheet,
             commands::buddy_images,
+            commands::buddy_save_kit,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

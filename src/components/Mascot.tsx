@@ -154,11 +154,11 @@ export function DingSvg({ mood = "happy", size = 96, animate = true }: { mood?: 
 }
 
 /** Mascot with an optional speech bubble to its right. */
-export function Mascot({ mood = "happy", size = 72, children, className = "" }: { mood?: Mood; size?: number; children?: ReactNode; className?: string }) {
+export function Mascot({ mood = "happy", size = 72, children, className = "", action }: { mood?: Mood; size?: number; children?: ReactNode; className?: string; action?: string }) {
   return (
     <div className={`flex items-center gap-3 ${className}`}>
       <div className="shrink-0">
-        <MascotSvg mood={mood} size={size} />
+        <MascotSvg mood={mood} size={size} action={action} />
       </div>
       {children && (
         <div className="relative rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-snug text-ink shadow-sm">

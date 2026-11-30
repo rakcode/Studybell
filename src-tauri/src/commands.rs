@@ -139,7 +139,11 @@ pub fn set_certificate(
     earned_at: Option<String>,
     url: String,
 ) -> Result<()> {
+    let earned = earned_at.is_some();
     service::set_certificate(&s.db.lock().unwrap(), &course_id, earned_at, url)?;
+    if earned {
+        react(&app, "trophy");
+    }
     crate::data_changed(&app);
     Ok(())
 }
@@ -597,6 +601,14 @@ pub fn buddy_remove_anim(app: AppHandle, s: S, id: String, action: String) -> Re
 #[tauri::command]
 pub fn buddy_import_sheet(s: S, path: String) -> Result<buddy::Pack> {
     buddy::import_sheet(&buddy_root(&s), std::path::Path::new(&path))
+}
+
+/// Save the "make your own buddy" kit into a folder the user picked, then open it.
+#[tauri::command]
+pub fn buddy_save_kit(app: AppHandle, dir: String) -> Result<String> {
+    let out = buddy::save_kit(std::path::Path::new(&dir))?;
+    let _ = app.opener().open_path(out.to_string_lossy(), None::<&str>);
+    Ok(out.to_string_lossy().into_owned())
 }
 
 #[tauri::command]

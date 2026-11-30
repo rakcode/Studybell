@@ -566,6 +566,26 @@ pub fn import_sheet(root: &Path, json_path: &Path) -> Result<Pack> {
     save(root, &id, &m)
 }
 
+/// The "make your own buddy" kit: a guide with every prompt, the clean-up
+/// script and an example buddy.json. Written to `<dir>/studybell-buddy-kit/`.
+pub fn save_kit(dir: &Path) -> Result<PathBuf> {
+    const FILES: &[(&str, &str)] = &[
+        ("GUIDE.md", include_str!("../buddy-kit/GUIDE.md")),
+        (
+            "make_strips.py",
+            include_str!("../buddy-kit/make_strips.py"),
+        ),
+        ("buddy.json", include_str!("../buddy-kit/buddy.json")),
+    ];
+    let out = dir.join("studybell-buddy-kit");
+    std::fs::create_dir_all(&out)
+        .map_err(|e| format!("Could not create {}: {e}", out.display()))?;
+    for (name, text) in FILES {
+        std::fs::write(out.join(name), text).map_err(err)?;
+    }
+    Ok(out)
+}
+
 /// Every image of a pack as a data URL, keyed by file name.
 pub fn images(root: &Path, id: &str) -> Result<BTreeMap<String, String>> {
     let m = load(root, id)?;
@@ -743,6 +763,28 @@ mod tests {
         assert!(import_sheet(&root, &src.join("no-idle.json"))
             .unwrap_err()
             .contains("idle"));
+    }
+
+    #[test]
+    fn kit_is_complete_and_its_example_imports() {
+        let out = save_kit(&tmp()).unwrap();
+        for f in ["GUIDE.md", "make_strips.py", "buddy.json"] {
+            assert!(out.join(f).exists(), "{f}");
+        }
+        // The example lists every action the app knows, and nothing else.
+        let m: Manifest = serde_json::from_str(include_str!("../buddy-kit/buddy.json")).unwrap();
+        let mut names: Vec<_> = m.animations.keys().map(String::as_str).collect();
+        let mut all = ACTIONS.to_vec();
+        names.sort();
+        all.sort();
+        assert_eq!(names, all);
+        let guide = include_str!("../buddy-kit/GUIDE.md");
+        for a in ACTIONS {
+            assert!(
+                guide.contains(&format!("**{a} (")),
+                "GUIDE.md has a prompt for {a}"
+            );
+        }
     }
 
     #[test]

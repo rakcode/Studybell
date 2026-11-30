@@ -38,7 +38,7 @@ export function FirstRun() {
           </>
         ) : step === "import" ? (
           <>
-            <Mascot mood="curious" size={76} className="mb-6">
+            <Mascot mood="curious" action="point" size={76} className="mb-6">
               {lock?.profile ? `Great, ${lock.profile.name}! ` : ""}Now, what do you want to learn?
             </Mascot>
             <h1 className="font-serif text-[30px] leading-tight font-semibold text-balance">Make your learning plan.</h1>
