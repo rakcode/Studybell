@@ -78,7 +78,7 @@ export function ReminderPopup() {
     <div className="flex h-screen flex-col overflow-hidden border border-line bg-surface">
       <div data-tauri-drag-region className="flex items-start gap-3 px-4 pt-3">
         <div className="pointer-events-none -mt-1 -ml-1 shrink-0">
-          <MascotSvg key={shown} mood={mood} action={mood === "happy" ? "wave" : undefined} size={64} />
+          <MascotSvg key={shown} mood={mood} action={kind === "daily" && !v?.doneToday ? "timesup" : mood === "happy" ? "wave" : undefined} size={64} />
         </div>
         <div className="min-w-0 flex-1 pt-1" data-tauri-drag-region>
           <div data-tauri-drag-region className="truncate text-[10.5px] font-semibold tracking-[0.08em] text-ink-3 uppercase">

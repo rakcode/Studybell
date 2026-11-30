@@ -85,7 +85,7 @@ export function MascotSvg({ mood = "happy", size = 96, animate = true, action }:
   const reaction = useReaction();
   // A giggle/laugh reaction briefly takes over; buddies without it cheer instead.
   if (reaction && animate) {
-    if (custom?.pack.animations[reaction]) action = reaction;
+    if (custom) action = reaction; // the pack's fallbacks pick the closest animation
     else {
       mood = "cheer";
       action = undefined;

@@ -60,23 +60,39 @@ pub fn set_chapter_complete(
     done: bool,
 ) -> Result<Option<String>> {
     let conn = s.db.lock().unwrap();
-    let before = service::current_streak(&conn);
+    let before = win_before(&conn);
     let r = service::set_chapter_complete(&conn, &course_id, &chapter_id, done)?;
     if done {
-        let finished = service::course_complete(&conn, &course_id);
-        react(
-            &app,
-            service::reaction(before, service::current_streak(&conn), finished),
-        );
+        let w = win_after(&conn, before, &[course_id.as_str()]);
+        react(&app, service::reaction(w, "giggle"));
     }
     drop(conn);
     crate::data_changed(&app);
     Ok(r)
 }
 
-/// Tell every window's buddy to play a short reaction ("giggle" or "laugh").
+/// Tell every window's buddy to play a short reaction (giggle, thumbsup, clap, laugh).
 fn react(app: &AppHandle, action: &str) {
     let _ = app.emit("buddy:react", action);
+}
+
+/// Streak and week state before marking something done.
+fn win_before(conn: &rusqlite::Connection) -> service::Win {
+    service::Win {
+        streak_before: service::current_streak(conn),
+        week_finished: service::week_complete(conn, service::today()),
+        ..Default::default()
+    }
+}
+
+/// What changed: new streak, finished courses, and whether the week just got finished.
+fn win_after(conn: &rusqlite::Connection, before: service::Win, courses: &[&str]) -> service::Win {
+    service::Win {
+        streak_before: before.streak_before,
+        streak_after: service::current_streak(conn),
+        course_finished: courses.iter().any(|c| service::course_complete(conn, c)),
+        week_finished: !before.week_finished && service::week_complete(conn, service::today()),
+    }
 }
 
 #[tauri::command]
@@ -97,12 +113,12 @@ pub fn set_task_complete(
     done: bool,
 ) -> Result<Option<String>> {
     let conn = s.db.lock().unwrap();
-    let before = service::current_streak(&conn);
+    let before = win_before(&conn);
     let r = service::set_task_complete(&conn, &task_id, done)?;
     if done {
         react(
             &app,
-            service::reaction(before, service::current_streak(&conn), false),
+            service::reaction(win_after(&conn, before, &[]), "giggle"),
         );
     }
     drop(conn);
@@ -421,19 +437,16 @@ pub fn get_active_session(s: S) -> Option<SessionView> {
 pub fn finish_session(app: AppHandle, s: S, items: Vec<ItemRef>) -> Result<SessionView> {
     let v = {
         let conn = s.db.lock().unwrap();
-        let before = service::current_streak(&conn);
+        let before = win_before(&conn);
         let v = service::finish_session(&conn, &items)?;
-        if !items.is_empty() {
-            let finished = items.iter().any(|i| {
-                i.course_id
-                    .as_deref()
-                    .is_some_and(|c| service::course_complete(&conn, c))
-            });
-            react(
-                &app,
-                service::reaction(before, service::current_streak(&conn), finished),
-            );
-        }
+        let courses: Vec<&str> = items
+            .iter()
+            .filter_map(|i| i.course_id.as_deref())
+            .collect();
+        react(
+            &app,
+            service::reaction(win_after(&conn, before, &courses), "thumbsup"),
+        );
         v
     };
     crate::hide_buddy(&app);

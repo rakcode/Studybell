@@ -7,7 +7,8 @@ import type { Mood } from "../components/Mascot";
 export const BUDDY_ACTIONS: { id: string; label: string; when: string; loop: boolean; group: "core" | "mood" | "move" }[] = [
   { id: "idle", label: "Idle", when: "Default. Blinking or breathing.", loop: true, group: "core" },
   { id: "focus", label: "Focus", when: "During a study session.", loop: true, group: "core" },
-  { id: "wave", label: "Wave", when: "A reminder pops up.", loop: false, group: "core" },
+  { id: "wave", label: "Wave", when: "Saying hello.", loop: false, group: "core" },
+  { id: "timesup", label: "Time's up", when: "The daily “time to learn” reminder.", loop: true, group: "core" },
   { id: "cheer", label: "Cheer", when: "Session done, streaks.", loop: true, group: "mood" },
   { id: "curious", label: "Curious", when: "Questions, previews.", loop: true, group: "mood" },
   { id: "worried", label: "Worried", when: "A few items behind.", loop: true, group: "mood" },
@@ -15,6 +16,15 @@ export const BUDDY_ACTIONS: { id: string; label: string; when: string; loop: boo
   { id: "sleep", label: "Sleep", when: "Snoozed or late at night.", loop: true, group: "mood" },
   { id: "giggle", label: "Giggle", when: "Ticking off a chapter or task.", loop: true, group: "mood" },
   { id: "laugh", label: "Laugh", when: "Big wins: a finished course, streak milestones.", loop: true, group: "mood" },
+  { id: "thumbsup", label: "Thumbs up", when: "A study session is saved.", loop: true, group: "mood" },
+  { id: "clap", label: "Clap", when: "Everything in this week is done.", loop: true, group: "mood" },
+  { id: "trophy", label: "Trophy", when: "A certificate earned, or the plan finished.", loop: true, group: "mood" },
+  { id: "sad", label: "Sad", when: "A streak ends.", loop: true, group: "mood" },
+  { id: "write", label: "Write", when: "Writing today's notes.", loop: true, group: "core" },
+  { id: "stretch", label: "Stretch", when: "A break after a long focus stretch.", loop: true, group: "core" },
+  { id: "coffee", label: "Coffee", when: "Reminder snoozed.", loop: true, group: "core" },
+  { id: "point", label: "Point", when: "Showing where to click (first run, empty pages).", loop: true, group: "core" },
+  { id: "covereyes", label: "Cover eyes", when: "Not peeking while you type your PIN.", loop: true, group: "core" },
   { id: "talk", label: "Talk", when: "Saying something on the desktop.", loop: true, group: "move" },
   { id: "walk", label: "Walk", when: "Roaming. Draw it facing right.", loop: true, group: "move" },
   { id: "run", label: "Run", when: "Hurrying over for a reminder.", loop: true, group: "move" },
@@ -37,11 +47,29 @@ const MOOD_ACTION: Record<Mood, string> = {
   focus: "focus",
 };
 
+/** What to play when a pack lacks an action (before falling back to idle). */
+const FALLBACK: Record<string, string> = {
+  timesup: "wave",
+  giggle: "cheer",
+  laugh: "cheer",
+  clap: "cheer",
+  thumbsup: "cheer",
+  trophy: "cheer",
+  sad: "worried",
+  write: "focus",
+  stretch: "idle",
+  coffee: "sleep",
+  point: "talk",
+  covereyes: "curious",
+};
+
 export const defaultLoop = (action: string) => BUDDY_ACTIONS.find((a) => a.id === action)?.loop ?? true;
 
 /** The animation to play for an action, falling back to idle, then to anything the pack has. */
 export function animFor(pack: BuddyPack, action: string): { action: string; anim: BuddyAnim } | null {
-  for (const a of [action, "idle"]) if (pack.animations[a]) return { action: a, anim: pack.animations[a] };
+  const chain = [action];
+  while (FALLBACK[chain[chain.length - 1]] && chain.length < 4) chain.push(FALLBACK[chain[chain.length - 1]]);
+  for (const a of [...chain, "idle"]) if (pack.animations[a]) return { action: a, anim: pack.animations[a] };
   const first = Object.entries(pack.animations)[0];
   return first ? { action: first[0], anim: first[1] } : null;
 }
@@ -107,7 +135,7 @@ export function usePackImages(pack: BuddyPack | null, version: string, set: (img
 // ---------------------------------------------------------------- reactions (giggle / laugh)
 
 /** How long each reaction plays before the buddy goes back to its mood. */
-const REACTION_MS: Record<string, number> = { giggle: 2600, laugh: 4200 };
+const REACTION_MS: Record<string, number> = { giggle: 2600, thumbsup: 2600, clap: 3200, laugh: 4200 };
 
 let reaction: string | null = null;
 let reactionTimer: ReturnType<typeof setTimeout> | undefined;
