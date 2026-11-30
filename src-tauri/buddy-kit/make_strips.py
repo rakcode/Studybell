@@ -34,6 +34,8 @@ ACTIONS = {
 # Image generators sometimes draw a pose bigger or smaller than the rest.
 # If an action looks too big or small in preview.png, add it here and run again:
 # e.g. {"laugh": 1.5, "sit": 0.8}  (1.5 = 50% bigger)
+# For reference, Missy (the buddy that comes with Studybell) needed:
+#   {"focus": 0.85, "wave": 0.95, "timesup": 1.05, "write": 0.85, "covereyes": 0.936, "sleep": 0.95, "laugh": 1.6, "walk": 1.1, "run": 1.25, "sit": 0.82, "jump": 1.0, "dragged": 0.95, "peek": 1.303, "stretch": 0.97, "coffee": 0.964, "point": 0.961, "cheer": 1.035, "curious": 0.976, "worried": 0.964, "angry": 0.959, "clap": 0.964, "thumbsup": 0.97, "trophy": 0.967, "talk": 0.961, "turn": 0.964, "land": 0.959}
 SCALE_FIX: dict[str, float] = {}
 
 # Poses that don't stand upright (lying, flying): centre the whole body.

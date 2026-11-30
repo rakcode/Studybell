@@ -5,7 +5,6 @@ import { api, type BuddyMode, type BuddyPack } from "../lib/api";
 import { useApp } from "../lib/store";
 import { BUDDY_ACTIONS, animFor, defaultLoop, packVersion, usePackImages } from "../lib/buddy";
 import { Badge, Button, Card } from "../components/ui";
-import { DingSvg } from "../components/Mascot";
 import { Sprite } from "../components/Sprite";
 import { Section, Toggle, input } from "../components/settings-ui";
 
@@ -209,7 +208,12 @@ export function BuddySection() {
   const { settings, saveSettings, toast, confirm } = useApp();
   const [packs, setPacks] = useState<BuddyPack[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
-  const load = () => api.buddyPacks().then(setPacks).catch(() => setPacks([]));
+  // Missy (built in) first, then your own buddies.
+  const load = () =>
+    api
+      .buddyPacks()
+      .then((ps) => setPacks([...ps].sort((a, b) => Number(b.builtIn) - Number(a.builtIn))))
+      .catch(() => setPacks([]));
   useEffect(() => {
     load();
     const un = listen("buddy-changed", load);
@@ -258,7 +262,7 @@ export function BuddySection() {
   };
 
   return (
-    <Section title="Buddy" desc="Your study buddy shows up in the app, on reminders and on the desktop. Keep Ding or bring your own animated character.">
+    <Section title="Buddy" desc="Your study buddy shows up in the app, on reminders and on the desktop. Missy comes with Studybell, or bring your own animated character.">
       <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Desktop buddy" onKeyDown={modeKeys}>
         {MODES.map((m) => {
           const on = b.mode === m.id;
@@ -300,7 +304,6 @@ export function BuddySection() {
       )}
 
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
-        <PackCard name="Ding" sub="Built in" thumb={<DingSvg mood="happy" size={56} />} inUse={b.pack === "ding"} onUse={() => setB({ pack: "ding" })} onTry={() => tryShow("ding")} />
         {packs.map((p) => (
           <PackCard
             key={p.id}
@@ -308,10 +311,10 @@ export function BuddySection() {
             onUse={() => setB({ pack: p.id })}
             onTry={() => tryShow(p.id)}
             name={p.name}
-            sub={Object.keys(p.animations).length ? `${Object.keys(p.animations).length} of ${BUDDY_ACTIONS.length} actions` : "No images yet"}
+            sub={p.builtIn ? "Comes with Studybell" : Object.keys(p.animations).length ? `${Object.keys(p.animations).length} of ${BUDDY_ACTIONS.length} actions` : "No images yet"}
             thumb={<PackThumb pack={p} />}
-            onEdit={() => setEditing(editing === p.id ? null : p.id)}
-            onDelete={async () => {
+            onEdit={p.builtIn ? undefined : () => setEditing(editing === p.id ? null : p.id)}
+            onDelete={p.builtIn ? undefined : async () => {
               const ok = await confirm({ title: `Delete “${p.name}”?`, body: "Its images are removed from Studybell. The files you uploaded from stay where they were.", confirm: "Delete", danger: true });
               if (!ok) return;
               try {

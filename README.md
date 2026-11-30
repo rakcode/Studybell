@@ -36,10 +36,10 @@ If you've ever said "I really should learn X" and then didn't, this app is for y
 
 ## Features
 
-- **Meet Ding** 🔔: Studybell's mascot, a little golden bell who cheers when you finish, gets curious, worried when you slip, and stern when the backlog piles up. Ding appears in reminders, on the home screen, and as your desktop buddy, and is designed to be helpful, never in the way.
+- **Meet Missy** 📚: Studybell's study buddy. She cheers when you finish, giggles when you tick something off, gets curious, worried when you slip and cross when the backlog piles up, and she's on reminders, the home screen and your desktop. Helpful, never in the way.
 - **The bell rings daily**: a desktop notification plus a small popup with your next chapter, and **OK, I started learning / Snooze / Skip today**. Missed reminders fire once when your computer wakes up.
-- **Bring your own buddy** 🎨: swap Ding for your own animated character in Settings → Buddy. Upload one PNG strip per action (idle, wave, cheer, focus, …) or import a whole sprite sheet with a `buddy.json`. You can also choose where the buddy lives: in a corner of the desktop while you study, only inside the app, or **roaming**: every so often it pops out for a little show on top of the taskbar (or Dock): peeking in, walking about, jumping, giggling, and leaving a different way each time. Grab it and it dangles; let go and it drops back onto the bar. Settings → Buddy → **Download buddy kit** has the prompts and a script to make your own character.
-- **Study sessions + desktop buddy**: accept the reminder and a small animated Ding sits in the corner of your screen with a session timer. Click it to jot today's notes; when you're done, pick what you finished (single chapters, or "finished the whole course") and it's all recorded.
+- **Bring your own buddy** 🎨: swap Missy for your own animated character in Settings → Buddy. Upload one PNG strip per action (idle, wave, cheer, focus, …) or import a whole sprite sheet with a `buddy.json`. You can also choose where the buddy lives: in a corner of the desktop while you study, only inside the app, or **roaming**: every so often it pops out for a little show on top of the taskbar (or Dock): peeking in, walking about, jumping, giggling, and leaving a different way each time. Grab it and it dangles; let go and it drops back onto the bar. Settings → Buddy → **Download buddy kit** has the prompts and a script to make your own character.
+- **Study sessions + desktop buddy**: accept the reminder and your buddy sits in the corner of your screen with a session timer. Click it to jot today's notes; when you're done, pick what you finished (single chapters, or "finished the whole course") and it's all recorded.
 - **"You're falling behind" alerts**: once a day, if past weeks still have open chapters or tasks, Studybell tells you how many and what they are.
 - **Timeline home**: your dashboard is a timeline of every day you showed up, with sessions and their length, what you completed, and your notes, newest first.
 - **Plan builder**: build a plan without touching JSON. Add courses, paste chapter lists (durations like `45m` or `1h20m` are understood), and Studybell spreads them across a calendar of weeks by your hours per week. Drag chapters between weeks, add tasks, start new phases. You can edit your active plan any time and your progress is kept.
@@ -69,7 +69,7 @@ Studybell is built with [Tauri](https://tauri.app), so one codebase runs nativel
 
 ### Your first plan
 
-1. Open Studybell, tell Ding your name and choose a PIN.
+1. Open Studybell, tell Missy your name and choose a PIN.
 2. **Build a plan**: add your courses and chapters and let Studybell lay out the weeks. Or **Import plan JSON**: click **Copy LLM prompt**, paste it into any AI chat assistant, describe what you want to learn, and import the JSON it gives you.
 3. Choose your reminder time. When the bell rings, click **OK, I started learning**. That's it.
 
@@ -104,7 +104,7 @@ examples/                 plan schema, sample, real plan, broken/ fixtures for t
 src/                      React frontend
   views/                  Today (timeline), Plan, Builder, Courses, Journal, Settings,
                           FirstRun, ReminderPopup, Buddy (desktop buddy window)
-  components/             Mascot (Ding), lock/PIN, sessions, timeline, notes editor, palette
+  components/             Mascot (Missy and custom buddies), lock/PIN, sessions, timeline, notes editor, palette
   lib/                    typed API (invoke wrappers), app state, helpers
 src-tauri/src/
   plan.rs                 plan model + JSON Schema & referential validation
