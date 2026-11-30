@@ -12,6 +12,8 @@ export function ReminderPopup() {
   const [kind, setKind] = useState("daily");
   const [v, setV] = useState<PlanView | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  // Bumped each time the popup is shown, so the buddy's wave starts over.
+  const [shown, setShown] = useState(0);
 
   const load = useCallback(async () => {
     setV(await api.planView());
@@ -24,6 +26,7 @@ export function ReminderPopup() {
     const un = [
       listen<string>("reminder:show", (e) => {
         setKind(e.payload);
+        setShown((n) => n + 1);
         load();
       }),
       listen("data-changed", () => load()),
@@ -75,7 +78,7 @@ export function ReminderPopup() {
     <div className="flex h-screen flex-col overflow-hidden border border-line bg-surface">
       <div data-tauri-drag-region className="flex items-start gap-3 px-4 pt-3">
         <div className="pointer-events-none -mt-1 -ml-1 shrink-0">
-          <MascotSvg mood={mood} action={mood === "happy" ? "wave" : undefined} size={64} />
+          <MascotSvg key={shown} mood={mood} action={mood === "happy" ? "wave" : undefined} size={64} />
         </div>
         <div className="min-w-0 flex-1 pt-1" data-tauri-drag-region>
           <div data-tauri-drag-region className="truncate text-[10.5px] font-semibold tracking-[0.08em] text-ink-3 uppercase">
