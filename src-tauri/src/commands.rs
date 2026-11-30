@@ -409,6 +409,13 @@ pub fn cancel_session(app: AppHandle, s: S) -> Result<()> {
 }
 
 #[tauri::command]
+pub fn set_session_minutes(app: AppHandle, s: S, id: i64, minutes: i64) -> Result<SessionView> {
+    let v = service::set_session_minutes(&s.db.lock().unwrap(), id, minutes)?;
+    crate::data_changed(&app);
+    Ok(v)
+}
+
+#[tauri::command]
 pub fn buddy_expand(app: AppHandle, expanded: bool) {
     crate::resize_buddy(&app, expanded);
 }

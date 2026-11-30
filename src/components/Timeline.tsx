@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { api, type LogDay } from "../lib/api";
+import { useEffect, useRef, useState } from "react";
+import { api, type LogDay, type SessionView } from "../lib/api";
+import { parseDuration } from "../lib/builder";
 import { useApp } from "../lib/store";
 import { localDate } from "../lib/format";
 import { Icon } from "./ui";
@@ -17,6 +18,69 @@ function dayLabel(date: string, today: string) {
   return d.toLocaleDateString(undefined, { weekday: "long" });
 }
 
+/** Session length you can fix inline: hover shows a pencil, click to type e.g. 45, 1h20m or 1:20. */
+function EditableMinutes({ session }: { session: SessionView }) {
+  const { refresh, toast } = useApp();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState(false);
+  const cancelled = useRef(false);
+
+  const open = () => {
+    setText(String(session.minutes ?? 0));
+    setError(false);
+    cancelled.current = false;
+    setEditing(true);
+  };
+  const save = async () => {
+    if (cancelled.current) return setEditing(false);
+    const m = parseDuration(text);
+    if (m == null || m < 1 || m > 1440) {
+      setError(true);
+      return;
+    }
+    if (m === session.minutes) return setEditing(false);
+    try {
+      await api.setSessionMinutes(session.id, m);
+      setEditing(false);
+      refresh();
+    } catch (e) {
+      toast(String(e), "error");
+    }
+  };
+
+  if (editing) {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        Studied
+        <input
+          autoFocus
+          aria-label="Session length"
+          value={text}
+          onChange={(e) => (setText(e.target.value), setError(false))}
+          onFocus={(e) => e.target.select()}
+          onBlur={save}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key === "Escape") {
+              cancelled.current = true;
+              e.currentTarget.blur();
+            }
+          }}
+          className={`w-[76px] rounded border bg-surface px-1.5 py-0 text-[13px] font-medium outline-none ${error ? "border-danger" : "border-accent"}`}
+        />
+        <span className={`text-[11.5px] font-normal ${error ? "text-danger" : "text-ink-3"}`}>{error ? "try 45, 1h20m or 1:20" : "Enter to save · Esc to cancel"}</span>
+      </span>
+    );
+  }
+  return (
+    <button onClick={open} title="Edit how long you studied" className="group/edit inline-flex items-center gap-1 rounded px-0.5 -mx-0.5 hover:bg-sunken">
+      Studied {fmtMins(session.minutes ?? 0)}
+      <Icon name="note" size={12} className="text-ink-3 opacity-0 transition-opacity group-hover/edit:opacity-100" />
+    </button>
+  );
+}
+
 function Sessions({ day }: { day: LogDay }) {
   if (!day.sessions.length) return null;
   return (
@@ -25,9 +89,7 @@ function Sessions({ day }: { day: LogDay }) {
         <li key={s.id} className="flex items-start gap-2 text-[13px]">
           <Icon name="clock" size={14} className="mt-0.5 text-amber" />
           <div>
-            <span className="font-medium">
-              {s.endedAt ? `Studied ${fmtMins(s.minutes ?? 0)}` : "Studying now"}
-            </span>
+            <span className="font-medium">{s.endedAt ? <EditableMinutes session={s} /> : "Studying now"}</span>
             <span className="text-ink-3">
               {" "}
               · {time(s.startedAt)}

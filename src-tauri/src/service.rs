@@ -1213,6 +1213,37 @@ pub fn cancel_session(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// Correct how long a finished session took: keeps the start time and moves
+/// the end time to start + `minutes` (same UTC offset as the start).
+pub fn set_session_minutes(conn: &Connection, id: i64, minutes: i64) -> Result<SessionView> {
+    if !(1..=24 * 60).contains(&minutes) {
+        return Err("Duration must be between 1 minute and 24 hours".into());
+    }
+    let (started, ended, plan_id): (String, Option<String>, String) = conn
+        .query_row(
+            "SELECT started_at, ended_at, plan_id FROM sessions WHERE id=?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()
+        .map_err(err)?
+        .ok_or("Session not found")?;
+    if ended.is_none() {
+        return Err("This session is still running".into());
+    }
+    let start = chrono::DateTime::parse_from_rfc3339(&started).map_err(err)?;
+    let end = (start + Duration::minutes(minutes)).to_rfc3339_opts(SecondsFormat::Secs, false);
+    conn.execute(
+        "UPDATE sessions SET ended_at=?2 WHERE id=?1",
+        params![id, end],
+    )
+    .map_err(err)?;
+    sessions_for(conn, &plan_id)?
+        .into_iter()
+        .find(|s| s.id == id)
+        .ok_or_else(|| "Session not found".into())
+}
+
 pub fn active_plan_json(conn: &Connection) -> Result<Option<String>> {
     Ok(db::active_plan_row(conn).map(|r| r.1))
 }
@@ -1620,6 +1651,25 @@ mod tests {
         start_session(&conn).unwrap();
         cancel_session(&conn).unwrap();
         assert!(active_session(&conn).is_none());
+    }
+
+    #[test]
+    fn session_duration_can_be_corrected() {
+        let mut conn = db::open_memory();
+        import_plan(&mut conn, plan::SAMPLE_JSON).unwrap();
+        let s = start_session(&conn).unwrap();
+        assert!(
+            set_session_minutes(&conn, s.id, 30).is_err(),
+            "running session"
+        );
+        let done = finish_session(&conn, &[]).unwrap();
+        assert_eq!(done.minutes, Some(0));
+        let fixed = set_session_minutes(&conn, s.id, 95).unwrap();
+        assert_eq!(fixed.minutes, Some(95));
+        assert_eq!(fixed.started_at, s.started_at, "start time is kept");
+        assert!(set_session_minutes(&conn, s.id, 0).is_err());
+        assert!(set_session_minutes(&conn, s.id, 24 * 60 + 1).is_err());
+        assert!(set_session_minutes(&conn, 999, 10).is_err());
     }
 
     #[test]
