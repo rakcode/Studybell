@@ -191,6 +191,7 @@ export const api = {
   activeSession: () => invoke<SessionView | null>("get_active_session"),
   finishSession: (items: ItemRef[]) => invoke<SessionView>("finish_session", { items }),
   cancelSession: () => invoke<void>("cancel_session"),
+  setSessionMinutes: (id: number, minutes: number) => invoke<SessionView>("set_session_minutes", { id, minutes }),
   buddyExpand: (expanded: boolean) => invoke<void>("buddy_expand", { expanded }),
   openMain: (view?: string) => invoke<void>("open_main", { view: view ?? null }),
   planJson: () => invoke<string | null>("get_plan_json"),

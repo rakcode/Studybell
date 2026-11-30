@@ -297,6 +297,7 @@ pub fn run() {
             commands::get_active_session,
             commands::finish_session,
             commands::cancel_session,
+            commands::set_session_minutes,
             commands::buddy_expand,
             commands::open_main,
             commands::get_plan_json,
