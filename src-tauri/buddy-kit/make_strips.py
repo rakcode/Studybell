@@ -129,14 +129,22 @@ def main():
     (folder / "buddy.json").write_text(json.dumps(manifest, indent=2))
 
     # A preview of every action at half size, to check sizes and alignment.
+    # Blue line: top of idle's head. Red line: idle's feet. A standing pose whose
+    # head pokes above the blue line (or stops well below it) needs a SCALE_FIX.
     half = CELL // 2
     acts = list(manifest["animations"])
+    idle_alpha = np.asarray(Image.open(folder / manifest["animations"]["idle"]["file"]))[:, :CELL, 3]
+    rows = np.nonzero((idle_alpha > 40).any(1))[0]
+    top, feet = rows[0] // 2, rows[-1] // 2
     sheet = Image.new("RGBA", (110 + 6 * half, len(acts) * half), (245, 243, 236, 255))
     d = ImageDraw.Draw(sheet)
     for i, a in enumerate(acts):
+        y = i * half
+        d.line([(110, y + top), (sheet.width, y + top)], fill=(120, 170, 220, 255))
+        d.line([(110, y + feet), (sheet.width, y + feet)], fill=(220, 120, 120, 255))
         im = Image.open(folder / manifest["animations"][a]["file"])
-        sheet.alpha_composite(im.resize((im.width // 2, im.height // 2), Image.LANCZOS), (110, i * half))
-        d.text((8, i * half + half // 2 - 6), a, fill=(40, 40, 40, 255))
+        sheet.alpha_composite(im.resize((im.width // 2, im.height // 2), Image.LANCZOS), (110, y))
+        d.text((8, y + half // 2 - 6), a, fill=(40, 40, 40, 255))
     sheet.convert("RGB").save(folder / "preview.png")
 
     print(f"Wrote {len(acts)} actions, buddy.json and preview.png to {folder.resolve()}")

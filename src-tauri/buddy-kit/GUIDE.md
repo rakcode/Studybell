@@ -312,9 +312,9 @@ The script:
 4. lines the frames up on one ground line (jumps keep their height), and
 5. writes `strip-<action>.png` for each action, plus `buddy.json` and `preview.png`.
 
-Open **`preview.png`** and check:
+Open **`preview.png`** and check. The **blue line** is the top of idle's head and the **red line** is idle's feet, so in standing poses the head should touch the blue line.
 
-- **One action looks bigger or smaller than the rest:** image generators sometimes draw a pose at a different size. Open `make_strips.py`, add it to `SCALE_FIX` (for example `{"laugh": 1.5, "sit": 0.8}`), and run the script again.
+- **One action looks bigger or smaller than the rest** (the head pokes above the blue line, or the face looks bigger or smaller than in idle): image generators sometimes draw a pose at a different size. Open `make_strips.py`, add it to `SCALE_FIX` (for example `{"laugh": 1.5, "sit": 0.8}`), and run the script again.
 - **"found 3 frames, expected 4":** two frames touch, or a sparkle floats far away. Regenerate that action with wider gaps.
 - **A frame is cut off at the edge:** give that action a `SCALE_FIX` below 1.
 
