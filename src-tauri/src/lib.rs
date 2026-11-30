@@ -222,6 +222,11 @@ pub fn run() {
                 locked: Mutex::new(locked),
                 pin_failures: Mutex::new((0, None)),
             });
+            // Windows are created here, after state is managed, so the frontend
+            // never calls a command before the database is ready.
+            for cfg in app.config().app.windows.clone() {
+                tauri::WebviewWindowBuilder::from_config(app.handle(), &cfg)?.build()?;
+            }
             if session_running {
                 show_buddy(app.handle());
             }

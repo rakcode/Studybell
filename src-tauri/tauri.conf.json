@@ -21,7 +21,8 @@
         "minHeight": 560,
         "visible": false,
         "center": true,
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "create": false
       },
       {
         "label": "reminder",
@@ -35,7 +36,8 @@
         "skipTaskbar": true,
         "visible": false,
         "focus": false,
-        "shadow": true
+        "shadow": true,
+        "create": false
       },
       {
         "label": "buddy",
@@ -50,7 +52,8 @@
         "skipTaskbar": true,
         "visible": false,
         "focus": false,
-        "shadow": false
+        "shadow": false,
+        "create": false
       }
     ],
     "security": {
