@@ -82,7 +82,7 @@ function Face({ mood }: { mood: Mood }) {
 /** The buddy in use: a custom sprite pack if one is chosen in Settings, otherwise Ding. */
 export function MascotSvg(props: { mood?: Mood; size?: number; animate?: boolean; action?: string; flip?: boolean }) {
   const inner = <MascotInner {...props} />;
-  return props.flip ? <span style={{ display: "inline-block", transform: "scaleX(-1)" }}>{inner}</span> : inner;
+  return props.flip ? <span style={{ display: "block", transform: "scaleX(-1)" }}>{inner}</span> : inner;
 }
 
 function MascotInner({ mood = "happy", size = 96, animate = true, action }: { mood?: Mood; size?: number; animate?: boolean; action?: string }) {

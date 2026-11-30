@@ -17,6 +17,8 @@ export function Roam({ onDone }: { onDone: () => void }) {
   const [flip, setFlip] = useState(false);
   const [opacity, setOpacity] = useState(1);
   const [bubble, setBubble] = useState<string | null>(null);
+  // Bumped to restart a one-shot animation (e.g. peek played a few times).
+  const [take, setTake] = useState(0);
 
   const pos = useRef({ x: 0, y: 0 });
   const held = useRef(false); // being dragged: the show waits
@@ -25,14 +27,30 @@ export function Roam({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     stopped.current = false;
-    let lastSend = 0;
-    const move = (x: number, y: number, force = false) => {
+    // Window moves go out one at a time, newest position wins, so they never
+    // pile up and keep sliding the buddy after a walk has ended.
+    let inFlight: Promise<void> | null = null;
+    let pending: { x: number; y: number } | null = null;
+    const pump = () => {
+      if (inFlight || !pending) return;
+      const p = pending;
+      pending = null;
+      inFlight = api
+        .buddyMove(Math.round(p.x), Math.round(p.y))
+        .catch(() => {})
+        .finally(() => {
+          inFlight = null;
+          pump();
+        });
+    };
+    const move = (x: number, y: number) => {
       pos.current = { x, y };
-      const now = performance.now();
-      if (force || now - lastSend > 30) {
-        lastSend = now;
-        api.buddyMove(Math.round(x), Math.round(y));
-      }
+      pending = { x, y };
+      pump();
+    };
+    /** Wait until the window is where we last asked it to be. */
+    const settled = async () => {
+      while (inFlight || pending) await (inFlight ?? sleep(10));
     };
     const waitWhileHeld = async () => {
       while (held.current && !stopped.current) await sleep(80);
@@ -40,7 +58,10 @@ export function Roam({ onDone }: { onDone: () => void }) {
     /** Animate the window from where it is to (x, y) over `ms`, easing `ease`. */
     const glide = async (x: number, y: number, ms: number, ease: (t: number) => number = (t) => t) => {
       const from = { ...pos.current };
-      if (reducedMotion() || ms <= 0) return move(x, y, true);
+      if (reducedMotion() || ms <= 0) {
+        move(x, y);
+        return settled();
+      }
       const t0 = performance.now();
       await new Promise<void>((done) => {
         const frame = () => {
@@ -48,12 +69,13 @@ export function Roam({ onDone }: { onDone: () => void }) {
           if (held.current) return done(); // the user grabbed it mid-move
           const t = Math.min(1, (performance.now() - t0) / ms);
           const k = ease(t);
-          move(from.x + (x - from.x) * k, from.y + (y - from.y) * k, t === 1);
+          move(from.x + (x - from.x) * k, from.y + (y - from.y) * k);
           if (t < 1) requestAnimationFrame(frame);
           else done();
         };
         requestAnimationFrame(frame);
       });
+      await settled(); // nothing that follows (sit, sleep, …) may slide
     };
 
     const run = async (step: Step) => {
@@ -61,14 +83,20 @@ export function Roam({ onDone }: { onDone: () => void }) {
       if (stopped.current) return;
       switch (step.t) {
         case "place":
-          move(step.x, step.y, true);
+          move(step.x, step.y);
+          await settled();
           if (step.opacity !== undefined) setOpacity(step.opacity);
           return;
         case "do":
+          await settled();
           setAction(step.action);
           if (step.flip !== undefined) setFlip(step.flip);
           if (step.bubble) setBubble(step.bubble);
-          await sleep(step.ms);
+          for (let i = 0; i < (step.repeat ?? 1); i++) {
+            if (stopped.current) return;
+            setTake((n) => n + 1);
+            await sleep(step.ms);
+          }
           setBubble(null);
           return;
         case "walk": {
@@ -84,6 +112,7 @@ export function Roam({ onDone }: { onDone: () => void }) {
           await glide(pos.current.x, step.toY, step.ms, (t) => t * t); // gravity-ish
           return;
         case "fade":
+          await settled();
           setOpacity(step.to);
           await sleep(step.ms);
           return;
@@ -122,12 +151,13 @@ export function Roam({ onDone }: { onDone: () => void }) {
         await new Promise<void>((done) => {
           const frame = () => {
             const t = Math.min(1, (performance.now() - t0) / ms);
-            move(x, fromY + (b.bar - fromY) * t * t, t === 1);
+            move(x, fromY + (b.bar - fromY) * t * t);
             if (t < 1) requestAnimationFrame(frame);
             else done();
           };
           requestAnimationFrame(frame);
         });
+        await settled();
         setAction("land");
         await sleep(450);
         setAction("idle");
@@ -172,8 +202,8 @@ export function Roam({ onDone }: { onDone: () => void }) {
       onMouseMove={onMouseMove}
     >
       {bubble && <div className="rise mb-1 max-w-[132px] rounded-lg bg-ink px-2 py-1 text-center text-[11.5px] leading-tight text-paper shadow">{bubble}</div>}
-      <button onMouseDown={onMouseDown} onMouseUp={onMouseUp} className="cursor-grab active:cursor-grabbing" aria-label="Your study buddy">
-        <MascotSvg mood="happy" action={action} flip={flip} size={92} />
+      <button onMouseDown={onMouseDown} onMouseUp={onMouseUp} className="block cursor-grab leading-[0] active:cursor-grabbing" aria-label="Your study buddy">
+        <MascotSvg key={take} mood="happy" action={action} flip={flip} size={92} />
       </button>
     </div>
   );
