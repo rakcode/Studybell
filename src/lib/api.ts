@@ -224,6 +224,7 @@ export const api = {
   buddySaveKit: (dir: string) => invoke<string>("buddy_save_kit", { dir }),
   buddyStage: () => invoke<{ x: number; y: number; width: number; height: number }>("buddy_stage"),
   buddyMove: (x: number, y: number) => invoke<void>("buddy_move", { x, y }),
-  buddyRoamNow: () => invoke<void>("buddy_roam_now"),
+  /** Play a roaming show now; `pack` previews a buddy that isn't in use ("ding" for Ding). */
+  buddyRoamNow: (pack?: string) => invoke<void>("buddy_roam_now", { pack: pack ?? null }),
   buddyRoamEnd: () => invoke<void>("buddy_roam_end"),
 };

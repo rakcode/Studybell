@@ -171,7 +171,7 @@ function PackEditor({ pack, onPack, onClose }: { pack: BuddyPack; onPack: (p: Bu
   );
 }
 
-function PackCard({ name, sub, thumb, inUse, onUse, onEdit, onDelete }: { name: string; sub: string; thumb: ReactNode; inUse: boolean; onUse: () => void; onEdit?: () => void; onDelete?: () => void }) {
+function PackCard({ name, sub, thumb, inUse, onUse, onTry, onEdit, onDelete }: { name: string; sub: string; thumb: ReactNode; inUse: boolean; onUse: () => void; onTry: () => void; onEdit?: () => void; onDelete?: () => void }) {
   return (
     <div className={`flex items-center gap-3 rounded-lg border p-3 ${inUse ? "border-accent bg-accent-soft/30" : "border-line"}`}>
       <div className="grid h-[60px] w-[60px] shrink-0 place-items-center">{thumb}</div>
@@ -186,6 +186,9 @@ function PackCard({ name, sub, thumb, inUse, onUse, onEdit, onDelete }: { name: 
               Use
             </Button>
           )}
+          <Button variant="ghost" className="!px-2 !py-0.5 text-[12px]" onClick={onTry} title="Play a random show on your desktop">
+            Try now
+          </Button>
           {onEdit && (
             <Button variant="ghost" className="!px-2 !py-0.5 text-[12px]" onClick={onEdit}>
               Edit
@@ -219,6 +222,7 @@ export function BuddySection() {
   const setB = (p: Partial<typeof b>) => saveSettings({ ...settings, buddy: { ...b, ...p } });
   const replace = (p: BuddyPack) => setPacks((ps) => ps.map((x) => (x.id === p.id ? p : x)));
   const editingPack = packs.find((p) => p.id === editing) ?? null;
+  const tryShow = (id: string) => api.buddyRoamNow(id).catch((e) => toast(String(e), "error"));
 
   // Radio group keys: arrows move between the modes you can pick (skipping "coming soon").
   const modeKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -296,12 +300,13 @@ export function BuddySection() {
       )}
 
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
-        <PackCard name="Ding" sub="Built in" thumb={<DingSvg mood="happy" size={56} />} inUse={b.pack === "ding"} onUse={() => setB({ pack: "ding" })} />
+        <PackCard name="Ding" sub="Built in" thumb={<DingSvg mood="happy" size={56} />} inUse={b.pack === "ding"} onUse={() => setB({ pack: "ding" })} onTry={() => tryShow("ding")} />
         {packs.map((p) => (
           <PackCard
             key={p.id}
             inUse={b.pack === p.id}
             onUse={() => setB({ pack: p.id })}
+            onTry={() => tryShow(p.id)}
             name={p.name}
             sub={Object.keys(p.animations).length ? `${Object.keys(p.animations).length} of ${BUDDY_ACTIONS.length} actions` : "No images yet"}
             thumb={<PackThumb pack={p} />}

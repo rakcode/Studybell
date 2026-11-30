@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api } from "../lib/api";
 import { RUN_SPEED, WALK_SPEED, bounds, buildShow, type Stage, type Step } from "../lib/roam";
 import { MascotSvg } from "./Mascot";
+import type { LoadedPack } from "../lib/buddy";
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -12,21 +13,24 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * the taskbar. You can grab the buddy: it dangles while held and falls back
  * onto the bar when you let go. Calls `onDone` when the show is over.
  */
-export function Roam({ onDone }: { onDone: () => void }) {
+export function Roam({ onDone, packId }: { onDone: () => void; packId?: string | null }) {
   const [action, setAction] = useState("idle");
   const [flip, setFlip] = useState(false);
   const [opacity, setOpacity] = useState(1);
   const [bubble, setBubble] = useState<string | null>(null);
   // Bumped to restart a one-shot animation (e.g. peek played a few times).
   const [take, setTake] = useState(0);
+  // "Try now" on a buddy card plays the show with that buddy instead of the one in use.
+  const [preview, setPreview] = useState<{ pack: LoadedPack | null } | undefined>(undefined);
 
   const pos = useRef({ x: 0, y: 0 });
   const held = useRef(false); // being dragged: the show waits
-  const stopped = useRef(false);
   const stage = useRef<Stage | null>(null);
 
   useEffect(() => {
-    stopped.current = false;
+    // Each run gets its own flag: React may start this effect twice (dev mode),
+    // and a cancelled run must stay cancelled so two shows never fight over the window.
+    const stopped = { current: false };
     // Window moves go out one at a time, newest position wins, so they never
     // pile up and keep sliding the buddy after a walk has ended.
     let inFlight: Promise<void> | null = null;
@@ -105,6 +109,9 @@ export function Roam({ onDone }: { onDone: () => void }) {
           setFlip(dx < 0); // walk and run are drawn facing right
           setAction(step.run ? "run" : "walk");
           await glide(step.to, pos.current.y, (Math.abs(dx) / (step.run ? RUN_SPEED : WALK_SPEED)) * 1000);
+          // Come to a stop: stand still for a beat before doing anything else.
+          setAction("idle");
+          await sleep(250);
           return;
         }
         case "fly":
@@ -120,6 +127,11 @@ export function Roam({ onDone }: { onDone: () => void }) {
     };
 
     (async () => {
+      if (packId === "ding") setPreview({ pack: null });
+      else if (packId) {
+        const pack = (await api.buddyPacks()).find((p) => p.id === packId);
+        if (pack) setPreview({ pack: { pack, images: await api.buddyImages(packId) } });
+      }
       const s = await api.buddyStage();
       stage.current = s;
       const show = buildShow(s);
@@ -203,7 +215,7 @@ export function Roam({ onDone }: { onDone: () => void }) {
     >
       {bubble && <div className="rise mb-1 max-w-[132px] rounded-lg bg-ink px-2 py-1 text-center text-[11.5px] leading-tight text-paper shadow">{bubble}</div>}
       <button onMouseDown={onMouseDown} onMouseUp={onMouseUp} className="block cursor-grab leading-[0] active:cursor-grabbing" aria-label="Your study buddy">
-        <MascotSvg key={take} mood="happy" action={action} flip={flip} size={92} />
+        <MascotSvg key={take} mood="happy" action={action} flip={flip} size={92} override={preview} />
       </button>
     </div>
   );

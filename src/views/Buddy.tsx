@@ -25,6 +25,7 @@ export function Buddy() {
   const [act, setAct] = useState<string | undefined>(undefined);
   // Roam mode: >0 while a show plays (a new number restarts it).
   const [roam, setRoam] = useState(0);
+  const [roamPack, setRoamPack] = useState<string | null>(null);
   const [bubble, setBubble] = useState<string | null>(null);
   const [today, setToday] = useState(localDate());
   const [log, setLog] = useState<{ body: string; at: string | null } | null>(null);
@@ -46,7 +47,10 @@ export function Buddy() {
     document.body.style.background = "transparent";
     load();
     const un = [
-      listen("buddy:roam", () => setRoam((n) => n + 1)),
+      listen<string | null>("buddy:roam", (e) => {
+        setRoamPack(e.payload ?? null);
+        setRoam((n) => n + 1);
+      }),
       listen("buddy:show", () => {
         setRoam(0);
         setExpanded(false);
@@ -103,6 +107,7 @@ export function Buddy() {
     return (
       <Roam
         key={roam}
+        packId={roamPack}
         onDone={() => {
           setRoam(0);
           api.buddyRoamEnd();

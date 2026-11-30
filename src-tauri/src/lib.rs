@@ -88,7 +88,7 @@ fn buddy_settings(app: &AppHandle) -> buddy::BuddySettings {
 
 /// Start a roaming show: the buddy window appears (without taking focus) and
 /// its page plays a random sequence, then calls `end_roam`.
-pub fn start_roam(app: &AppHandle) -> Result<(), String> {
+pub fn start_roam(app: &AppHandle, pack: Option<String>) -> Result<(), String> {
     let st = app.state::<AppState>();
     if service::active_session(&st.db.lock().unwrap()).is_some() {
         return Err("Your buddy is busy studying with you right now".into());
@@ -105,7 +105,7 @@ pub fn start_roam(app: &AppHandle) -> Result<(), String> {
             a.position.y + a.size.height as i32,
         ));
     }
-    let _ = w.emit("buddy:roam", ());
+    let _ = w.emit("buddy:roam", pack);
     let _ = w.set_always_on_top(true);
     let _ = w.show();
     Ok(())
@@ -155,7 +155,7 @@ pub fn maybe_roam(app: &AppHandle) {
             .and_then(|w| w.is_visible().ok())
             .unwrap_or(true);
     if !busy {
-        let _ = start_roam(app);
+        let _ = start_roam(app, None);
     }
 }
 

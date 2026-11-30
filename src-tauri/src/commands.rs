@@ -645,10 +645,10 @@ pub fn buddy_move(app: AppHandle, x: f64, y: f64) {
     }
 }
 
-/// Settings → "Play a show now".
+/// Settings → "Play a show now" / "Try now" on a buddy card (`pack` previews that buddy).
 #[tauri::command]
-pub fn buddy_roam_now(app: AppHandle) -> Result<()> {
-    crate::start_roam(&app)
+pub fn buddy_roam_now(app: AppHandle, pack: Option<String>) -> Result<()> {
+    crate::start_roam(&app, pack)
 }
 
 #[tauri::command]
