@@ -51,6 +51,8 @@ def key(img):
     a = np.asarray(img.convert("RGB"), float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     t = np.clip((np.minimum(r, b) - g - 70) / 100, 0, 1) * (np.abs(r - b) < 70)
+    # Pale magenta (magenta blended with white, e.g. smudges at image edges) is background too.
+    t = np.maximum(t, ((r > 235) & (b > 235) & (g < 215) & (np.abs(r - b) < 20)).astype(float))
     alpha = 1 - t
     alpha[alpha < 0.08] = 0
     rgb = np.clip((a - (1 - alpha)[..., None] * BG) / np.maximum(alpha, 1e-3)[..., None], 0, 255)
@@ -109,17 +111,23 @@ def main():
             fs.append(dict(img=crop, x0=x0, y0=y0, y1=y1, cx=x0 + np.nonzero(top)[1].mean()))
         frames[action] = (fs, fps, loop)
 
-    scale = CELL * CELL_FILL / np.median([f["y1"] - f["y0"] for f in frames["idle"][0]])
+    idle_h = np.median([f["y1"] - f["y0"] for f in frames["idle"][0]])
+    scale = CELL * CELL_FILL / idle_h
     ground = CELL - 4
+    head_top = round(ground - idle_h * scale)  # where idle's head starts in the frame
     manifest = {"name": args.name, "frame": {"width": CELL, "height": CELL}, "animations": {}}
     for action, (fs, fps, loop) in frames.items():
         g = max(f["y1"] for f in fs)                  # this row's ground line; jumps keep their height
+        top = min(f["y0"] for f in fs)
         sc = scale * SCALE_FIX.get(action, 1.0)
         strip = Image.new("RGBA", (CELL * len(fs), CELL), (0, 0, 0, 0))
         for i, f in enumerate(fs):
             h, w = f["img"].shape[:2]
             im = Image.fromarray(f["img"]).resize((max(1, round(w * sc)), max(1, round(h * sc))), Image.LANCZOS)
-            y = round(ground - (g - f["y0"]) * sc)
+            if action in EDGE_POSES:  # peeking: head at standing height, behind the wall
+                y = round(head_top + (f["y0"] - top) * sc)
+            else:
+                y = round(ground - (g - f["y0"]) * sc)
             if action in EDGE_POSES:
                 x = 0
             elif action in WIDE_POSES:

@@ -322,6 +322,7 @@ Open **`preview.png`** and check. The **blue line** is the top of idle's head an
 - **One action looks bigger or smaller than the rest** (the head pokes above the blue line, or the face looks bigger or smaller than in idle): image generators sometimes draw a pose at a different size. Open `make_strips.py`, add it to `SCALE_FIX` (for example `{"laugh": 1.5, "sit": 0.8}`), and run the script again.
 - **"found 3 frames, expected 4":** two frames touch, or a sparkle floats far away. Regenerate that action with wider gaps.
 - **A frame is cut off at the edge:** give that action a `SCALE_FIX` below 1.
+- **The peek looks too big or too small:** image generators often draw it as a close-up. Compare her face with idle's and set a `SCALE_FIX` for `peek` (for example `0.75`). The script already pins the wall edge and puts the head at standing height.
 
 ## Step 4: Import into Studybell
 
