@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { animFor, moodAction, useActivePack, useReaction } from "../lib/buddy";
+import { Sprite } from "./Sprite";
 
 /**
  * Ding, the Studybell mascot: a small golden bell with a face.
@@ -77,7 +79,28 @@ function Face({ mood }: { mood: Mood }) {
   );
 }
 
-export function MascotSvg({ mood = "happy", size = 96, animate = true }: { mood?: Mood; size?: number; animate?: boolean }) {
+/** The buddy in use: a custom sprite pack if one is chosen in Settings, otherwise Ding. */
+export function MascotSvg({ mood = "happy", size = 96, animate = true, action }: { mood?: Mood; size?: number; animate?: boolean; action?: string }) {
+  const custom = useActivePack();
+  const reaction = useReaction();
+  // A giggle/laugh reaction briefly takes over; buddies without it cheer instead.
+  if (reaction && animate) {
+    if (custom) action = reaction; // the pack's fallbacks pick the closest animation
+    else {
+      mood = "cheer";
+      action = undefined;
+    }
+  }
+  const pick = custom && animFor(custom.pack, action ?? moodAction(mood));
+  if (custom && pick) {
+    const src = custom.images[pick.anim.file];
+    if (src) return <Sprite pack={custom.pack} src={src} action={pick.action} anim={animate ? pick.anim : { ...pick.anim, frames: 1 }} size={size} />;
+  }
+  return <DingSvg mood={mood} size={size} animate={animate} />;
+}
+
+/** Ding, the built-in buddy. */
+export function DingSvg({ mood = "happy", size = 96, animate = true }: { mood?: Mood; size?: number; animate?: boolean }) {
   const armsUp = mood === "cheer";
   return (
     <svg width={size} height={size} viewBox="0 0 120 124" className={animate ? `ding ding-${mood}` : "ding"} aria-hidden>
@@ -131,11 +154,11 @@ export function MascotSvg({ mood = "happy", size = 96, animate = true }: { mood?
 }
 
 /** Mascot with an optional speech bubble to its right. */
-export function Mascot({ mood = "happy", size = 72, children, className = "" }: { mood?: Mood; size?: number; children?: ReactNode; className?: string }) {
+export function Mascot({ mood = "happy", size = 72, children, className = "", action }: { mood?: Mood; size?: number; children?: ReactNode; className?: string; action?: string }) {
   return (
     <div className={`flex items-center gap-3 ${className}`}>
       <div className="shrink-0">
-        <MascotSvg mood={mood} size={size} />
+        <MascotSvg mood={mood} size={size} action={action} />
       </div>
       {children && (
         <div className="relative rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-snug text-ink shadow-sm">

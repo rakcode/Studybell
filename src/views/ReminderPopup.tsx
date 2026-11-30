@@ -12,6 +12,8 @@ export function ReminderPopup() {
   const [kind, setKind] = useState("daily");
   const [v, setV] = useState<PlanView | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  // Bumped each time the popup is shown, so the buddy's wave starts over.
+  const [shown, setShown] = useState(0);
 
   const load = useCallback(async () => {
     setV(await api.planView());
@@ -24,6 +26,7 @@ export function ReminderPopup() {
     const un = [
       listen<string>("reminder:show", (e) => {
         setKind(e.payload);
+        setShown((n) => n + 1);
         load();
       }),
       listen("data-changed", () => load()),
@@ -40,6 +43,16 @@ export function ReminderPopup() {
   useThemeSync(settings?.theme);
 
   const act = (a: "start" | "open" | "snooze" | "skip" | "close") => api.reminderAction(a);
+  // Snooze and skip get a short goodbye from the buddy before the popup hides.
+  const [bye, setBye] = useState<string | null>(null);
+  const leave = (a: "snooze" | "skip", action: string) => {
+    if (bye) return;
+    setBye(action);
+    setTimeout(() => {
+      setBye(null);
+      act(a);
+    }, 1400);
+  };
   const weekly = kind === "weekly";
   const behind = kind === "behind";
   const n = v?.nextUp;
@@ -75,7 +88,7 @@ export function ReminderPopup() {
     <div className="flex h-screen flex-col overflow-hidden border border-line bg-surface">
       <div data-tauri-drag-region className="flex items-start gap-3 px-4 pt-3">
         <div className="pointer-events-none -mt-1 -ml-1 shrink-0">
-          <MascotSvg mood={mood} size={64} />
+          <MascotSvg key={shown} mood={mood} action={bye ?? (kind === "daily" && !v?.doneToday ? "timesup" : mood === "happy" ? "wave" : undefined)} size={64} />
         </div>
         <div className="min-w-0 flex-1 pt-1" data-tauri-drag-region>
           <div data-tauri-drag-region className="truncate text-[10.5px] font-semibold tracking-[0.08em] text-ink-3 uppercase">
@@ -154,10 +167,10 @@ export function ReminderPopup() {
             {behind ? "Let's catch up" : "OK, I started learning"}
           </button>
         )}
-        <button onClick={() => act("snooze")} className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] hover:border-line-strong">
+        <button onClick={() => leave("snooze", "coffee")} className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] hover:border-line-strong">
           Snooze {settings?.reminder.snoozeMinutes ?? 30}m
         </button>
-        <button onClick={() => act("skip")} className="ml-auto rounded-md px-2 py-1.5 text-[12.5px] text-ink-3 hover:bg-sunken hover:text-ink">
+        <button onClick={() => leave("skip", "sad")} className="ml-auto rounded-md px-2 py-1.5 text-[12.5px] text-ink-3 hover:bg-sunken hover:text-ink">
           Skip today
         </button>
       </div>

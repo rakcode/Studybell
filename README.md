@@ -38,6 +38,7 @@ If you've ever said "I really should learn X" and then didn't, this app is for y
 
 - **Meet Ding** 🔔: Studybell's mascot, a little golden bell who cheers when you finish, gets curious, worried when you slip, and stern when the backlog piles up. Ding appears in reminders, on the home screen, and as your desktop buddy, and is designed to be helpful, never in the way.
 - **The bell rings daily**: a desktop notification plus a small popup with your next chapter, and **OK, I started learning / Snooze / Skip today**. Missed reminders fire once when your computer wakes up.
+- **Bring your own buddy** 🎨: swap Ding for your own animated character in Settings → Buddy. Upload one PNG strip per action (idle, wave, cheer, focus, …) or import a whole sprite sheet with a `buddy.json`. You can also choose where the buddy lives: in a corner of the desktop while you study, or only inside the app. (Roaming along the taskbar or Dock is coming next.)
 - **Study sessions + desktop buddy**: accept the reminder and a small animated Ding sits in the corner of your screen with a session timer. Click it to jot today's notes; when you're done, pick what you finished (single chapters, or "finished the whole course") and it's all recorded.
 - **"You're falling behind" alerts**: once a day, if past weeks still have open chapters or tasks, Studybell tells you how many and what they are.
 - **Timeline home**: your dashboard is a timeline of every day you showed up, with sessions and their length, what you completed, and your notes, newest first.

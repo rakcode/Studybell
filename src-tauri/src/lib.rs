@@ -1,3 +1,4 @@
+mod buddy;
 mod commands;
 mod db;
 mod plan;
@@ -42,6 +43,17 @@ const BUDDY_LARGE: (f64, f64) = (380.0, 520.0);
 
 /// Show the desktop buddy in the bottom-right corner, compact.
 pub fn show_buddy(app: &AppHandle) {
+    let mode = {
+        let st = app.state::<AppState>();
+        let conn = st.db.lock().unwrap();
+        db::setting_json::<buddy::BuddySettings>(&conn, "buddy")
+            .unwrap_or_default()
+            .mode
+    };
+    // "Inside the app only": no desktop buddy.
+    if mode == "app" {
+        return;
+    }
     let Some(w) = app.get_webview_window("buddy") else {
         return;
     };
@@ -302,6 +314,16 @@ pub fn run() {
             commands::open_main,
             commands::get_plan_json,
             commands::save_plan_json,
+            commands::buddy_packs,
+            commands::buddy_create,
+            commands::buddy_rename,
+            commands::buddy_delete,
+            commands::buddy_set_strip,
+            commands::buddy_set_options,
+            commands::buddy_remove_anim,
+            commands::buddy_import_sheet,
+            commands::buddy_images,
+            commands::buddy_save_kit,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

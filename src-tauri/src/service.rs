@@ -472,29 +472,51 @@ fn open_chapter<'a>(
     })
 }
 
+/// Chapters + tasks of a week that aren't done yet.
+fn open_in_week(w: &crate::plan::Week, pr: &Progress) -> usize {
+    let ch = w
+        .chapters
+        .iter()
+        .filter(|r| {
+            pr.chapters
+                .get(&(r.course_id.clone(), r.chapter_id.clone()))
+                .and_then(|x| x.0.as_ref())
+                .is_none()
+        })
+        .count();
+    let t = w
+        .tasks
+        .iter()
+        .filter(|t| pr.tasks.get(&t.id).and_then(|x| x.0.as_ref()).is_none())
+        .count();
+    ch + t
+}
+
 fn behind_count(a: &Active, pr: &Progress, today: NaiveDate) -> u32 {
     a.plan
         .weeks()
         .filter(|(_, w)| week_start(a.start, w.week) + Duration::days(6) < today)
-        .map(|(_, w)| {
-            let ch = w
-                .chapters
-                .iter()
-                .filter(|r| {
-                    pr.chapters
-                        .get(&(r.course_id.clone(), r.chapter_id.clone()))
-                        .and_then(|x| x.0.as_ref())
-                        .is_none()
-                })
-                .count();
-            let t = w
-                .tasks
-                .iter()
-                .filter(|t| pr.tasks.get(&t.id).and_then(|x| x.0.as_ref()).is_none())
-                .count();
-            (ch + t) as u32
-        })
+        .map(|(_, w)| open_in_week(w, pr) as u32)
         .sum()
+}
+
+/// This calendar week of the plan has items and all of them are done.
+pub fn week_complete(conn: &Connection, today: NaiveDate) -> bool {
+    let Some(a) = load_active(conn) else {
+        return false;
+    };
+    let Ok(pr) = load_progress(conn, &a.id) else {
+        return false;
+    };
+    let cur = current_week(a.start, today);
+    let done = a
+        .plan
+        .weeks()
+        .find(|(_, w)| w.week as i64 == cur)
+        .is_some_and(|(_, w)| {
+            !(w.chapters.is_empty() && w.tasks.is_empty()) && open_in_week(w, &pr) == 0
+        });
+    done
 }
 
 pub fn behind_for_active(conn: &Connection, today: NaiveDate) -> u32 {
@@ -704,6 +726,61 @@ pub fn set_task_complete(conn: &Connection, task: &str, done: bool) -> Result<Op
     )
     .map_err(err)?;
     Ok(at)
+}
+
+// ---------------------------------------------------------------- buddy reactions
+
+/// Streak lengths worth a big celebration.
+const STREAK_MILESTONES: &[u32] = &[7, 14, 30, 50, 100, 200, 365];
+
+/// The active plan's current streak (0 without a plan).
+pub fn current_streak(conn: &Connection) -> u32 {
+    active_id(conn)
+        .and_then(|id| activity_dates(conn, &id))
+        .map(|d| streak(&d, today()))
+        .unwrap_or(0)
+}
+
+/// Every chapter of this course is done.
+pub fn course_complete(conn: &Connection, course: &str) -> bool {
+    let Some(a) = load_active(conn) else {
+        return false;
+    };
+    let Some(c) = a.plan.course(course) else {
+        return false;
+    };
+    let done: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM chapter_progress WHERE plan_id=?1 AND course_id=?2 AND completed_at IS NOT NULL",
+            params![a.id, course],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+    !c.chapters.is_empty() && done as usize >= c.chapters.len()
+}
+
+/// What just happened, to pick the buddy's reaction.
+#[derive(Default, Clone, Copy)]
+pub struct Win {
+    pub streak_before: u32,
+    pub streak_after: u32,
+    pub course_finished: bool,
+    /// This week's last open item was just done.
+    pub week_finished: bool,
+}
+
+/// How the buddy reacts to finishing something: laugh for a finished course
+/// or a streak milestone, clap for finishing the week, else `small`
+/// ("giggle" for one item, "thumbsup" for a finished session).
+pub fn reaction(w: Win, small: &'static str) -> &'static str {
+    let milestone = w.streak_after > w.streak_before && STREAK_MILESTONES.contains(&w.streak_after);
+    if w.course_finished || milestone {
+        "laugh"
+    } else if w.week_finished {
+        "clap"
+    } else {
+        small
+    }
 }
 
 pub fn save_task_note(conn: &Connection, task: &str, note: &str) -> Result<()> {
@@ -1583,6 +1660,62 @@ mod tests {
             ),
             2
         );
+    }
+
+    #[test]
+    fn buddy_reacts_bigger_to_big_wins() {
+        let w = |b, a| Win {
+            streak_before: b,
+            streak_after: a,
+            ..Default::default()
+        };
+        assert_eq!(reaction(w(3, 3), "giggle"), "giggle");
+        assert_eq!(reaction(w(3, 3), "thumbsup"), "thumbsup");
+        assert_eq!(reaction(w(6, 7), "giggle"), "laugh", "7-day streak reached");
+        assert_eq!(
+            reaction(w(7, 7), "giggle"),
+            "giggle",
+            "milestone already reached today"
+        );
+        assert_eq!(reaction(w(8, 9), "giggle"), "giggle");
+        let course = Win {
+            course_finished: true,
+            week_finished: true,
+            ..w(2, 2)
+        };
+        assert_eq!(
+            reaction(course, "giggle"),
+            "laugh",
+            "finished a course beats the week"
+        );
+        let week = Win {
+            week_finished: true,
+            ..w(2, 2)
+        };
+        assert_eq!(reaction(week, "thumbsup"), "clap", "finished the week");
+    }
+
+    #[test]
+    fn week_complete_needs_every_item() {
+        let mut conn = db::open_memory();
+        import_plan(&mut conn, plan::SAMPLE_JSON).unwrap(); // week 1 (from 2026-12-07): np-1, np-2 + 1 task
+        let day = NaiveDate::from_ymd_opt(2026, 12, 9).unwrap();
+        assert!(!week_complete(&conn, day));
+        set_chapter_complete(&conn, "numpy-basics", "np-1", true).unwrap();
+        set_chapter_complete(&conn, "numpy-basics", "np-2", true).unwrap();
+        assert!(!week_complete(&conn, day));
+        let task = load_active(&conn)
+            .unwrap()
+            .plan
+            .weeks()
+            .next()
+            .unwrap()
+            .1
+            .tasks[0]
+            .id
+            .clone();
+        set_task_complete(&conn, &task, true).unwrap();
+        assert!(week_complete(&conn, day));
     }
 
     #[test]

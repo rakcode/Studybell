@@ -64,7 +64,7 @@ function FinishModal({ v, onClose }: { v: PlanView; onClose: () => void }) {
 }
 
 function SessionCard({ v }: { v: PlanView }) {
-  const { lookup, session, toast, refresh } = useApp();
+  const { lookup, session, toast, refresh, settings } = useApp();
   const t = useToggles();
   const mins = useElapsed(session?.startedAt);
   const [finishing, setFinishing] = useState(false);
@@ -96,9 +96,11 @@ function SessionCard({ v }: { v: PlanView }) {
             <Button variant="primary" icon="check" onClick={() => setFinishing(true)}>
               Done for today
             </Button>
-            <Button variant="ghost" onClick={() => api.startSession()}>
-              Show buddy
-            </Button>
+            {settings?.buddy?.mode !== "app" && (
+              <Button variant="ghost" onClick={() => api.startSession()}>
+                Show buddy
+              </Button>
+            )}
           </div>
         </div>
         {finishing && <FinishModal v={v} onClose={() => setFinishing(false)} />}
@@ -109,7 +111,7 @@ function SessionCard({ v }: { v: PlanView }) {
   if (!n) {
     return (
       <Card className="flex items-center gap-4 p-5">
-        <MascotSvg mood="cheer" size={64} />
+        <MascotSvg mood="cheer" action="clap" size={64} />
         <div className="flex-1">
           <div className="font-serif text-[17px] font-semibold">All caught up</div>
           <div className="text-[13px] text-ink-2">Every chapter scheduled up to this week is done. Tasks or notes next?</div>
@@ -148,11 +150,15 @@ function SessionCard({ v }: { v: PlanView }) {
 }
 
 function Greeting({ v }: { v: PlanView }) {
-  const { lock, session } = useApp();
+  const { lock, session, settings } = useApp();
   const name = lock?.profile?.name;
   const mood = moodFor({ behind: v.behindCount, doneToday: v.doneToday, streak: v.streak, sessionActive: !!session });
+  // The streak ran out: there was progress before, but nothing today or yesterday.
+  const streakEnded = !session && !v.behindCount && !v.doneToday && !v.streak && planProgress(v).done > 0;
   const msg = session
-    ? "I'll stay quiet while you study. Click me on your desktop to jot notes."
+    ? settings?.buddy?.mode === "app"
+      ? "I'll stay quiet while you study. Press Done for today when you finish."
+      : "I'll stay quiet while you study. Click me on your desktop to jot notes."
     : v.behindCount >= 6
       ? `${v.behindCount} items are overdue. Let's not let it pile up. One chapter today?`
       : v.behindCount > 0
@@ -161,8 +167,15 @@ function Greeting({ v }: { v: PlanView }) {
           ? `Great work today${name ? `, ${name}` : ""}! That's a ${v.streak}-day streak.`
           : v.streak
             ? `${v.streak}-day streak${name ? `, ${name}` : ""}. Don't break the chain!`
-            : `Hi${name ? ` ${name}` : ""}! Ready for today's chapter?`;
-  return <Mascot mood={mood} size={64}>{msg}</Mascot>;
+            : streakEnded
+              ? `Our streak ended${name ? `, ${name}` : ""}. One small chapter today starts a new one.`
+              : `Hi${name ? ` ${name}` : ""}! Ready for today's chapter?`;
+  const action = session ? undefined : v.doneToday && !v.behindCount ? "thumbsup" : streakEnded ? "sad" : undefined;
+  return (
+    <Mascot mood={mood} size={64} action={action}>
+      {msg}
+    </Mascot>
+  );
 }
 
 function ProgressPanel({ v, week }: { v: PlanView; week: WeekView }) {
@@ -235,7 +248,7 @@ function Complete({ v }: { v: PlanView }) {
   return (
     <>
       <PageHeader eyebrow={v.title} title="Plan complete" sub={`${v.totalWeeks} weeks, ending ${fmtLongDate(allWeeks(v).at(-1)!.week.endDate)}.`} />
-      <Mascot mood="cheer" size={88} className="mb-6">
+      <Mascot mood="cheer" action="trophy" size={88} className="mb-6">
         You did it! {pl.done} of {pl.total} items and {certs.length} certificate{certs.length === 1 ? "" : "s"}. Export a progress report from Settings to share it.
       </Mascot>
       {v.nextUp && (
