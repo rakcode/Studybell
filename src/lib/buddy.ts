@@ -1,0 +1,98 @@
+import { useEffect, useSyncExternalStore } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { api, type BuddyAnim, type BuddyPack } from "./api";
+import type { Mood } from "../components/Mascot";
+
+/** Actions a custom buddy can have, in the order Settings shows them. Only idle is needed. */
+export const BUDDY_ACTIONS: { id: string; label: string; when: string; loop: boolean; group: "core" | "mood" | "move" }[] = [
+  { id: "idle", label: "Idle", when: "Default. Blinking or breathing.", loop: true, group: "core" },
+  { id: "focus", label: "Focus", when: "During a study session.", loop: true, group: "core" },
+  { id: "wave", label: "Wave", when: "A reminder pops up.", loop: false, group: "core" },
+  { id: "cheer", label: "Cheer", when: "Session done, streaks.", loop: true, group: "mood" },
+  { id: "curious", label: "Curious", when: "Questions, previews.", loop: true, group: "mood" },
+  { id: "worried", label: "Worried", when: "A few items behind.", loop: true, group: "mood" },
+  { id: "angry", label: "Angry", when: "Far behind plan.", loop: true, group: "mood" },
+  { id: "sleep", label: "Sleep", when: "Snoozed or late at night.", loop: true, group: "mood" },
+  { id: "talk", label: "Talk", when: "Saying something on the desktop.", loop: true, group: "move" },
+  { id: "walk", label: "Walk", when: "Roaming. Draw it facing right.", loop: true, group: "move" },
+  { id: "run", label: "Run", when: "Hurrying over for a reminder.", loop: true, group: "move" },
+  { id: "turn", label: "Turn", when: "Changing direction.", loop: false, group: "move" },
+  { id: "sit", label: "Sit", when: "Resting between walks.", loop: true, group: "move" },
+  { id: "jump", label: "Jump", when: "Small celebration.", loop: false, group: "move" },
+  { id: "fall", label: "Fall", when: "After you drop it mid-air.", loop: true, group: "move" },
+  { id: "land", label: "Land", when: "Hitting the taskbar.", loop: false, group: "move" },
+  { id: "dragged", label: "Dragged", when: "Dangling while you hold it.", loop: true, group: "move" },
+  { id: "peek", label: "Peek", when: "Peeking in from the screen edge.", loop: true, group: "move" },
+];
+
+const MOOD_ACTION: Record<Mood, string> = {
+  happy: "idle",
+  cheer: "cheer",
+  curious: "curious",
+  worried: "worried",
+  stern: "angry",
+  sleepy: "sleep",
+  focus: "focus",
+};
+
+export const defaultLoop = (action: string) => BUDDY_ACTIONS.find((a) => a.id === action)?.loop ?? true;
+
+/** The animation to play for an action, falling back to idle, then to anything the pack has. */
+export function animFor(pack: BuddyPack, action: string): { action: string; anim: BuddyAnim } | null {
+  for (const a of [action, "idle"]) if (pack.animations[a]) return { action: a, anim: pack.animations[a] };
+  const first = Object.entries(pack.animations)[0];
+  return first ? { action: first[0], anim: first[1] } : null;
+}
+
+export const moodAction = (mood: Mood) => MOOD_ACTION[mood];
+
+// ---------------------------------------------------------------- active pack (shared per window)
+
+export type LoadedPack = { pack: BuddyPack; images: Record<string, string> };
+
+let active: LoadedPack | null = null;
+let started = false;
+const subs = new Set<() => void>();
+
+async function reload() {
+  try {
+    const s = await api.getSettings();
+    const id = s.buddy?.pack ?? "ding";
+    if (id === "ding") active = null;
+    else {
+      const pack = (await api.buddyPacks()).find((p) => p.id === id);
+      active = pack && Object.keys(pack.animations).length ? { pack, images: await api.buddyImages(id) } : null;
+    }
+  } catch {
+    active = null;
+  }
+  subs.forEach((f) => f());
+}
+
+function subscribe(f: () => void) {
+  subs.add(f);
+  if (!started) {
+    started = true;
+    reload();
+    listen("settings-changed", reload);
+    listen("buddy-changed", reload);
+  }
+  return () => subs.delete(f);
+}
+
+/** The custom buddy in use, or null for Ding. */
+export function useActivePack(): LoadedPack | null {
+  return useSyncExternalStore(subscribe, () => active);
+}
+
+/** Changes whenever a pack's images or timing change, to know when to reload previews. */
+export const packVersion = (p: BuddyPack) => JSON.stringify([p.animations, p.sizes]);
+
+/** Images of any pack, for previews in Settings. */
+export function usePackImages(pack: BuddyPack | null, version: string, set: (imgs: Record<string, string>) => void) {
+  useEffect(() => {
+    if (!pack || !Object.keys(pack.animations).length) return set({});
+    api.buddyImages(pack.id).then(set).catch(() => set({}));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pack?.id, version]);
+}

@@ -1,3 +1,4 @@
+use crate::buddy::{self, BuddySettings};
 use crate::db::{self, err, Result};
 use crate::reminder::{ReminderKind, ReminderSettings};
 use crate::service::{
@@ -129,6 +130,8 @@ pub struct AppSettings {
     pub reminder: ReminderSettings,
     pub theme: String,
     pub onboarded: bool,
+    #[serde(default)]
+    pub buddy: BuddySettings,
 }
 
 #[tauri::command]
@@ -138,6 +141,7 @@ pub fn get_settings(s: S) -> Result<AppSettings> {
         reminder: scheduler::reminder_settings(&conn),
         theme: db::setting_json(&conn, "theme").unwrap_or_else(|| "system".into()),
         onboarded: db::setting_json(&conn, "onboarded").unwrap_or(false),
+        buddy: db::setting_json(&conn, "buddy").unwrap_or_default(),
     })
 }
 
@@ -148,11 +152,16 @@ pub fn save_settings(app: AppHandle, s: S, settings: AppSettings) -> Result<()> 
     {
         return Err("Times must be HH:MM".into());
     }
+    if !buddy::MODES.contains(&settings.buddy.mode.as_str()) {
+        return Err("Unknown buddy mode".into());
+    }
     let conn = s.db.lock().unwrap();
     let old = scheduler::reminder_settings(&conn);
     db::set_setting_json(&conn, "reminder", &settings.reminder)?;
     db::set_setting_json(&conn, "theme", &settings.theme)?;
     db::set_setting_json(&conn, "onboarded", &settings.onboarded)?;
+    db::set_setting_json(&conn, "buddy", &settings.buddy)?;
+    let session_running = service::active_session(&conn).is_some();
     // Moving the reminder time later today re-arms it.
     if old.time != settings.reminder.time {
         db::state_set(&conn, "last_fired_date", None)?;
@@ -163,6 +172,12 @@ pub fn save_settings(app: AppHandle, s: S, settings: AppSettings) -> Result<()> 
         db::state_set(&conn, "last_weekly_fired", None)?;
     }
     drop(conn);
+    // Apply the buddy mode straight away if a session is running.
+    if settings.buddy.mode == "app" {
+        crate::hide_buddy(&app);
+    } else if session_running {
+        crate::show_buddy(&app);
+    }
     let _ = app.emit("settings-changed", ());
     Ok(())
 }
@@ -440,4 +455,98 @@ pub fn save_plan_json(app: AppHandle, s: S, json: String) -> Result<ImportResult
     let r = service::import_plan(&mut s.db.lock().unwrap(), &json)?;
     crate::data_changed(&app);
     Ok(r)
+}
+
+// ---------------------------------------------------------------- custom buddies
+
+fn buddy_root(s: &S) -> std::path::PathBuf {
+    buddy::root(&s.data_dir)
+}
+
+fn buddy_changed(app: &AppHandle) {
+    let _ = app.emit("buddy-changed", ());
+}
+
+#[tauri::command]
+pub fn buddy_packs(s: S) -> Vec<buddy::Pack> {
+    buddy::list(&buddy_root(&s))
+}
+
+#[tauri::command]
+pub fn buddy_create(s: S, name: String) -> Result<buddy::Pack> {
+    buddy::create(&buddy_root(&s), &name)
+}
+
+#[tauri::command]
+pub fn buddy_rename(app: AppHandle, s: S, id: String, name: String) -> Result<buddy::Pack> {
+    let p = buddy::rename(&buddy_root(&s), &id, &name)?;
+    buddy_changed(&app);
+    Ok(p)
+}
+
+/// Delete a pack; if it was in use, switch back to Ding.
+#[tauri::command]
+pub fn buddy_delete(app: AppHandle, s: S, id: String) -> Result<()> {
+    buddy::delete(&buddy_root(&s), &id)?;
+    let conn = s.db.lock().unwrap();
+    let mut b: BuddySettings = db::setting_json(&conn, "buddy").unwrap_or_default();
+    if b.pack == id {
+        b.pack = buddy::BUILT_IN.into();
+        db::set_setting_json(&conn, "buddy", &b)?;
+        drop(conn);
+        let _ = app.emit("settings-changed", ());
+    }
+    buddy_changed(&app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn buddy_set_strip(
+    app: AppHandle,
+    s: S,
+    id: String,
+    action: String,
+    path: String,
+    frames: Option<u32>,
+) -> Result<buddy::Pack> {
+    let p = buddy::set_strip(
+        &buddy_root(&s),
+        &id,
+        &action,
+        std::path::Path::new(&path),
+        frames,
+    )?;
+    buddy_changed(&app);
+    Ok(p)
+}
+
+#[tauri::command]
+pub fn buddy_set_options(
+    app: AppHandle,
+    s: S,
+    id: String,
+    action: String,
+    fps: u32,
+    looped: Option<bool>,
+) -> Result<buddy::Pack> {
+    let p = buddy::set_options(&buddy_root(&s), &id, &action, fps, looped)?;
+    buddy_changed(&app);
+    Ok(p)
+}
+
+#[tauri::command]
+pub fn buddy_remove_anim(app: AppHandle, s: S, id: String, action: String) -> Result<buddy::Pack> {
+    let p = buddy::remove_anim(&buddy_root(&s), &id, &action)?;
+    buddy_changed(&app);
+    Ok(p)
+}
+
+#[tauri::command]
+pub fn buddy_import_sheet(s: S, path: String) -> Result<buddy::Pack> {
+    buddy::import_sheet(&buddy_root(&s), std::path::Path::new(&path))
+}
+
+#[tauri::command]
+pub fn buddy_images(s: S, id: String) -> Result<std::collections::BTreeMap<String, String>> {
+    buddy::images(&buddy_root(&s), &id)
 }

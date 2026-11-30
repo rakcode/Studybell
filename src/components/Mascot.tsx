@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { animFor, moodAction, useActivePack } from "../lib/buddy";
+import { Sprite } from "./Sprite";
 
 /**
  * Ding, the Studybell mascot: a small golden bell with a face.
@@ -77,7 +79,19 @@ function Face({ mood }: { mood: Mood }) {
   );
 }
 
-export function MascotSvg({ mood = "happy", size = 96, animate = true }: { mood?: Mood; size?: number; animate?: boolean }) {
+/** The buddy in use: a custom sprite pack if one is chosen in Settings, otherwise Ding. */
+export function MascotSvg({ mood = "happy", size = 96, animate = true, action }: { mood?: Mood; size?: number; animate?: boolean; action?: string }) {
+  const custom = useActivePack();
+  const pick = custom && animFor(custom.pack, action ?? moodAction(mood));
+  if (custom && pick) {
+    const src = custom.images[pick.anim.file];
+    if (src) return <Sprite pack={custom.pack} src={src} action={pick.action} anim={animate ? pick.anim : { ...pick.anim, frames: 1 }} size={size} />;
+  }
+  return <DingSvg mood={mood} size={size} animate={animate} />;
+}
+
+/** Ding, the built-in buddy. */
+export function DingSvg({ mood = "happy", size = 96, animate = true }: { mood?: Mood; size?: number; animate?: boolean }) {
   const armsUp = mood === "cheer";
   return (
     <svg width={size} height={size} viewBox="0 0 120 124" className={animate ? `ding ding-${mood}` : "ding"} aria-hidden>

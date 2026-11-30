@@ -4143,6 +4143,7 @@ name = "studybell"
 version = "0.1.0"
 dependencies = [
  "argon2",
+ "base64 0.22.1",
  "chrono",
  "jsonschema",
  "rand_core 0.6.4",

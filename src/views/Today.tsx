@@ -64,7 +64,7 @@ function FinishModal({ v, onClose }: { v: PlanView; onClose: () => void }) {
 }
 
 function SessionCard({ v }: { v: PlanView }) {
-  const { lookup, session, toast, refresh } = useApp();
+  const { lookup, session, toast, refresh, settings } = useApp();
   const t = useToggles();
   const mins = useElapsed(session?.startedAt);
   const [finishing, setFinishing] = useState(false);
@@ -96,9 +96,11 @@ function SessionCard({ v }: { v: PlanView }) {
             <Button variant="primary" icon="check" onClick={() => setFinishing(true)}>
               Done for today
             </Button>
-            <Button variant="ghost" onClick={() => api.startSession()}>
-              Show buddy
-            </Button>
+            {settings?.buddy?.mode !== "app" && (
+              <Button variant="ghost" onClick={() => api.startSession()}>
+                Show buddy
+              </Button>
+            )}
           </div>
         </div>
         {finishing && <FinishModal v={v} onClose={() => setFinishing(false)} />}
@@ -148,11 +150,13 @@ function SessionCard({ v }: { v: PlanView }) {
 }
 
 function Greeting({ v }: { v: PlanView }) {
-  const { lock, session } = useApp();
+  const { lock, session, settings } = useApp();
   const name = lock?.profile?.name;
   const mood = moodFor({ behind: v.behindCount, doneToday: v.doneToday, streak: v.streak, sessionActive: !!session });
   const msg = session
-    ? "I'll stay quiet while you study. Click me on your desktop to jot notes."
+    ? settings?.buddy?.mode === "app"
+      ? "I'll stay quiet while you study. Press Done for today when you finish."
+      : "I'll stay quiet while you study. Click me on your desktop to jot notes."
     : v.behindCount >= 6
       ? `${v.behindCount} items are overdue. Let's not let it pile up. One chapter today?`
       : v.behindCount > 0
