@@ -12,13 +12,13 @@ import { Section, Toggle, input } from "../components/settings-ui";
 const MODES: { id: BuddyMode; title: string; desc: string; soon?: boolean }[] = [
   { id: "corner", title: "Stay in a corner", desc: "Sits in the bottom-right corner of the screen while you study." },
   { id: "app", title: "Inside the app only", desc: "No desktop buddy. It still appears in the app and on reminder pop-ups." },
-  { id: "roam", title: "Roam the desktop", desc: "Walks along the taskbar or Dock between sessions, and sits still while you study.", soon: true },
+  { id: "roam", title: "Roam the desktop", desc: "Pops out now and then for a little show on the taskbar or Dock. Sits in the corner while you study." },
 ];
 
 const GROUPS = [
   { id: "core", title: "Essentials", hint: "Idle is the only one you need. Anything missing falls back to Idle." },
   { id: "mood", title: "Moods", hint: "Reactions to how your plan is going." },
-  { id: "move", title: "Desktop roaming", hint: "Used once roaming arrives. You can add them now." },
+  { id: "move", title: "Desktop roaming", hint: "Used for the little shows in Roam mode." },
 ] as const;
 
 const SHEET_EXAMPLE = `{
@@ -277,6 +277,23 @@ export function BuddySection() {
           );
         })}
       </div>
+
+      {b.mode === "roam" && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px] text-ink-2">
+          Comes out about every
+          <select value={b.roamMinutes ?? 30} onChange={(e) => setB({ roamMinutes: Number(e.target.value) })} className={input}>
+            {[10, 20, 30, 45, 60, 90, 120].map((m) => (
+              <option key={m} value={m}>
+                {m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? "" : "s"}`}
+              </option>
+            ))}
+          </select>
+          <Button icon="clock" onClick={() => api.buddyRoamNow().catch((e) => toast(String(e), "error"))}>
+            Play a show now
+          </Button>
+          <span className="text-[12px] text-ink-3">Drag your buddy to pick it up; let go and it drops back onto the bar.</span>
+        </div>
+      )}
 
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
         <PackCard name="Ding" sub="Built in" thumb={<DingSvg mood="happy" size={56} />} inUse={b.pack === "ding"} onUse={() => setB({ pack: "ding" })} />

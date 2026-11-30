@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { api } from "../lib/api";
+import { RUN_SPEED, WALK_SPEED, bounds, buildShow, type Stage, type Step } from "../lib/roam";
+import { MascotSvg } from "./Mascot";
+
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Plays one roaming show in the buddy window, moving the window itself along
+ * the taskbar. You can grab the buddy: it dangles while held and falls back
+ * onto the bar when you let go. Calls `onDone` when the show is over.
+ */
+export function Roam({ onDone }: { onDone: () => void }) {
+  const [action, setAction] = useState("idle");
+  const [flip, setFlip] = useState(false);
+  const [opacity, setOpacity] = useState(1);
+  const [bubble, setBubble] = useState<string | null>(null);
+
+  const pos = useRef({ x: 0, y: 0 });
+  const held = useRef(false); // being dragged: the show waits
+  const stopped = useRef(false);
+  const stage = useRef<Stage | null>(null);
+
+  useEffect(() => {
+    stopped.current = false;
+    let lastSend = 0;
+    const move = (x: number, y: number, force = false) => {
+      pos.current = { x, y };
+      const now = performance.now();
+      if (force || now - lastSend > 30) {
+        lastSend = now;
+        api.buddyMove(Math.round(x), Math.round(y));
+      }
+    };
+    const waitWhileHeld = async () => {
+      while (held.current && !stopped.current) await sleep(80);
+    };
+    /** Animate the window from where it is to (x, y) over `ms`, easing `ease`. */
+    const glide = async (x: number, y: number, ms: number, ease: (t: number) => number = (t) => t) => {
+      const from = { ...pos.current };
+      if (reducedMotion() || ms <= 0) return move(x, y, true);
+      const t0 = performance.now();
+      await new Promise<void>((done) => {
+        const frame = () => {
+          if (stopped.current) return done();
+          if (held.current) return done(); // the user grabbed it mid-move
+          const t = Math.min(1, (performance.now() - t0) / ms);
+          const k = ease(t);
+          move(from.x + (x - from.x) * k, from.y + (y - from.y) * k, t === 1);
+          if (t < 1) requestAnimationFrame(frame);
+          else done();
+        };
+        requestAnimationFrame(frame);
+      });
+    };
+
+    const run = async (step: Step) => {
+      await waitWhileHeld();
+      if (stopped.current) return;
+      switch (step.t) {
+        case "place":
+          move(step.x, step.y, true);
+          if (step.opacity !== undefined) setOpacity(step.opacity);
+          return;
+        case "do":
+          setAction(step.action);
+          if (step.flip !== undefined) setFlip(step.flip);
+          if (step.bubble) setBubble(step.bubble);
+          await sleep(step.ms);
+          setBubble(null);
+          return;
+        case "walk": {
+          const dx = step.to - pos.current.x;
+          if (Math.abs(dx) < 2) return;
+          setFlip(dx < 0); // walk and run are drawn facing right
+          setAction(step.run ? "run" : "walk");
+          await glide(step.to, pos.current.y, (Math.abs(dx) / (step.run ? RUN_SPEED : WALK_SPEED)) * 1000);
+          return;
+        }
+        case "fly":
+          setAction(step.action);
+          await glide(pos.current.x, step.toY, step.ms, (t) => t * t); // gravity-ish
+          return;
+        case "fade":
+          setOpacity(step.to);
+          await sleep(step.ms);
+          return;
+      }
+    };
+
+    (async () => {
+      const s = await api.buddyStage();
+      stage.current = s;
+      const show = buildShow(s);
+      for (const step of show.steps) {
+        if (stopped.current) return;
+        await run(step);
+      }
+      if (!stopped.current) onDone();
+    })();
+
+    // Dragging: dangle while the window moves, then fall back onto the bar.
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    const un = getCurrentWindow().onMoved(({ payload }) => {
+      if (!held.current) return;
+      getCurrentWindow()
+        .scaleFactor()
+        .then((f) => (pos.current = { x: payload.x / f, y: payload.y / f }));
+      clearTimeout(quiet);
+      quiet = setTimeout(async () => {
+        const s = stage.current;
+        if (!s) return;
+        const b = bounds(s);
+        setAction("fall");
+        const fromY = pos.current.y;
+        const x = Math.min(Math.max(pos.current.x, b.minX), b.maxX);
+        // held stays true, so the show waits until the buddy has landed
+        const t0 = performance.now();
+        const ms = Math.max(250, Math.sqrt(Math.abs(b.bar - fromY)) * 45);
+        await new Promise<void>((done) => {
+          const frame = () => {
+            const t = Math.min(1, (performance.now() - t0) / ms);
+            move(x, fromY + (b.bar - fromY) * t * t, t === 1);
+            if (t < 1) requestAnimationFrame(frame);
+            else done();
+          };
+          requestAnimationFrame(frame);
+        });
+        setAction("land");
+        await sleep(450);
+        setAction("idle");
+        held.current = false;
+      }, 350);
+    });
+
+    return () => {
+      stopped.current = true;
+      clearTimeout(quiet);
+      un.then((f) => f());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Press and move to drag; a plain click just says hi.
+  const down = useRef<{ x: number; y: number } | null>(null);
+  const onMouseDown = (e: React.MouseEvent) => {
+    if (e.button === 0) down.current = { x: e.screenX, y: e.screenY };
+  };
+  const onMouseMove = (e: React.MouseEvent) => {
+    const d = down.current;
+    if (d && Math.hypot(e.screenX - d.x, e.screenY - d.y) > 4) {
+      down.current = null;
+      held.current = true;
+      setAction("dragged");
+      setBubble(null);
+      getCurrentWindow().startDragging();
+    }
+  };
+  const onMouseUp = () => {
+    if (!down.current) return;
+    down.current = null;
+    setBubble("Hi! Ready to study? 📚");
+    setTimeout(() => setBubble(null), 2200);
+  };
+
+  return (
+    <div
+      className="flex h-screen w-screen flex-col items-center justify-end select-none"
+      style={{ opacity, transition: "opacity 450ms ease" }}
+      onMouseMove={onMouseMove}
+    >
+      {bubble && <div className="rise mb-1 max-w-[132px] rounded-lg bg-ink px-2 py-1 text-center text-[11.5px] leading-tight text-paper shadow">{bubble}</div>}
+      <button onMouseDown={onMouseDown} onMouseUp={onMouseUp} className="cursor-grab active:cursor-grabbing" aria-label="Your study buddy">
+        <MascotSvg mood="happy" action={action} flip={flip} size={92} />
+      </button>
+    </div>
+  );
+}

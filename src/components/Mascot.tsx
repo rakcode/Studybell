@@ -80,7 +80,12 @@ function Face({ mood }: { mood: Mood }) {
 }
 
 /** The buddy in use: a custom sprite pack if one is chosen in Settings, otherwise Ding. */
-export function MascotSvg({ mood = "happy", size = 96, animate = true, action }: { mood?: Mood; size?: number; animate?: boolean; action?: string }) {
+export function MascotSvg(props: { mood?: Mood; size?: number; animate?: boolean; action?: string; flip?: boolean }) {
+  const inner = <MascotInner {...props} />;
+  return props.flip ? <span style={{ display: "inline-block", transform: "scaleX(-1)" }}>{inner}</span> : inner;
+}
+
+function MascotInner({ mood = "happy", size = 96, animate = true, action }: { mood?: Mood; size?: number; animate?: boolean; action?: string }) {
   const custom = useActivePack();
   const reaction = useReaction();
   // A giggle/laugh reaction briefly takes over; buddies without it cheer instead.

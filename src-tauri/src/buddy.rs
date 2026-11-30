@@ -58,6 +58,8 @@ pub struct BuddySettings {
     pub mode: String,
     /// "ding" or a custom pack id.
     pub pack: String,
+    /// Roam mode: about how often (minutes) the buddy comes out for a little show.
+    pub roam_minutes: u32,
 }
 
 impl Default for BuddySettings {
@@ -65,6 +67,7 @@ impl Default for BuddySettings {
         Self {
             mode: "corner".into(),
             pack: BUILT_IN.into(),
+            roam_minutes: 30,
         }
     }
 }
@@ -117,6 +120,15 @@ pub struct Pack {
 }
 
 // ---------------------------------------------------------------- pure checks
+
+/// Time until the next roaming show: about `minutes`, give or take 30%, so it
+/// doesn't feel like clockwork. `seed` is any changing number (e.g. the clock).
+pub fn next_roam_in(minutes: u32, seed: u64) -> std::time::Duration {
+    let base = minutes.clamp(5, 240) as u64 * 60;
+    let jitter = (seed % 61) as i64 - 30; // -30..=30 percent
+    let secs = base as i64 + base as i64 * jitter / 100;
+    std::time::Duration::from_secs(secs.max(60) as u64)
+}
 
 /// Width and height from a PNG header.
 pub fn png_size(bytes: &[u8]) -> Result<(u32, u32)> {
@@ -623,6 +635,19 @@ mod tests {
         ));
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn roaming_shows_are_spread_out_around_the_chosen_interval() {
+        for seed in 0..200 {
+            let d = next_roam_in(30, seed).as_secs();
+            assert!((21 * 60..=39 * 60).contains(&d), "{d}");
+        }
+        assert_eq!(
+            next_roam_in(1, 30).as_secs(),
+            5 * 60,
+            "at least every 5 minutes"
+        );
     }
 
     #[test]

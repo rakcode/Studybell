@@ -8,6 +8,7 @@ import { MascotSvg, type Mood } from "../components/Mascot";
 import { NotesEditor } from "../components/notes";
 import { FinishSession, fmtMins, useElapsed } from "../components/Session";
 import { Icon } from "../components/ui";
+import { Roam } from "../components/Roam";
 
 /**
  * Desktop buddy (window label `buddy`): a small transparent, always-on-top Ding
@@ -22,6 +23,8 @@ export function Buddy() {
   const [tab, setTab] = useState<"notes" | "finish">("notes");
   const [mood, setMood] = useState<Mood>("focus");
   const [act, setAct] = useState<string | undefined>(undefined);
+  // Roam mode: >0 while a show plays (a new number restarts it).
+  const [roam, setRoam] = useState(0);
   const [bubble, setBubble] = useState<string | null>(null);
   const [today, setToday] = useState(localDate());
   const [log, setLog] = useState<{ body: string; at: string | null } | null>(null);
@@ -43,7 +46,9 @@ export function Buddy() {
     document.body.style.background = "transparent";
     load();
     const un = [
+      listen("buddy:roam", () => setRoam((n) => n + 1)),
       listen("buddy:show", () => {
+        setRoam(0);
         setExpanded(false);
         setTab("notes");
         setMood("cheer");
@@ -93,6 +98,18 @@ export function Buddy() {
       setOpen(true);
     }
   };
+
+  if (roam) {
+    return (
+      <Roam
+        key={roam}
+        onDone={() => {
+          setRoam(0);
+          api.buddyRoamEnd();
+        }}
+      />
+    );
+  }
 
   if (!expanded) {
     return (

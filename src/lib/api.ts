@@ -149,7 +149,7 @@ export type ReminderSettings = {
 };
 
 export type BuddyMode = "roam" | "corner" | "app";
-export type BuddySettings = { mode: BuddyMode; pack: string };
+export type BuddySettings = { mode: BuddyMode; pack: string; roamMinutes: number };
 export type AppSettings = { reminder: ReminderSettings; theme: "system" | "light" | "dark"; onboarded: boolean; buddy: BuddySettings };
 
 export type BuddyAnim = { file: string; row: number; frames: number; fps: number; loop?: boolean | null };
@@ -222,4 +222,8 @@ export const api = {
   buddyImportSheet: (path: string) => invoke<BuddyPack>("buddy_import_sheet", { path }),
   buddyImages: (id: string) => invoke<Record<string, string>>("buddy_images", { id }),
   buddySaveKit: (dir: string) => invoke<string>("buddy_save_kit", { dir }),
+  buddyStage: () => invoke<{ x: number; y: number; width: number; height: number }>("buddy_stage"),
+  buddyMove: (x: number, y: number) => invoke<void>("buddy_move", { x, y }),
+  buddyRoamNow: () => invoke<void>("buddy_roam_now"),
+  buddyRoamEnd: () => invoke<void>("buddy_roam_end"),
 };
