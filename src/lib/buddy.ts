@@ -54,20 +54,25 @@ export type LoadedPack = { pack: BuddyPack; images: Record<string, string> };
 
 let active: LoadedPack | null = null;
 let started = false;
+let generation = 0;
 const subs = new Set<() => void>();
 
 async function reload() {
+  // Reloads can overlap (several events in a row); only the newest one may publish.
+  const mine = ++generation;
+  let next: LoadedPack | null = null;
   try {
     const s = await api.getSettings();
     const id = s.buddy?.pack ?? "ding";
-    if (id === "ding") active = null;
-    else {
+    if (id !== "ding") {
       const pack = (await api.buddyPacks()).find((p) => p.id === id);
-      active = pack && Object.keys(pack.animations).length ? { pack, images: await api.buddyImages(id) } : null;
+      if (pack && Object.keys(pack.animations).length) next = { pack, images: await api.buddyImages(id) };
     }
   } catch {
-    active = null;
+    next = null;
   }
+  if (mine !== generation) return;
+  active = next;
   subs.forEach((f) => f());
 }
 
@@ -88,7 +93,7 @@ export function useActivePack(): LoadedPack | null {
 }
 
 /** Changes whenever a pack's images or timing change, to know when to reload previews. */
-export const packVersion = (p: BuddyPack) => JSON.stringify([p.animations, p.sizes]);
+export const packVersion = (p: BuddyPack) => JSON.stringify([p.animations, p.sizes, p.rev]);
 
 /** Images of any pack, for previews in Settings. */
 export function usePackImages(pack: BuddyPack | null, version: string, set: (imgs: Record<string, string>) => void) {

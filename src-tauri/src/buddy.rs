@@ -84,6 +84,8 @@ pub struct Pack {
     pub manifest: Manifest,
     /// Pixel size of each image file, so the UI can position frames.
     pub sizes: BTreeMap<String, [u32; 2]>,
+    /// Changes whenever an image file is written, so previews know to reload.
+    pub rev: u64,
 }
 
 // ---------------------------------------------------------------- pure checks
@@ -279,10 +281,23 @@ pub fn pack(root: &Path, id: &str) -> Result<Pack> {
         .values()
         .filter_map(|a| header_size(&d.join(&a.file)).map(|s| (a.file.clone(), s)))
         .collect();
+    let rev = manifest
+        .animations
+        .values()
+        .filter_map(|a| {
+            std::fs::metadata(d.join(&a.file))
+                .and_then(|m| m.modified())
+                .ok()
+        })
+        .filter_map(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|t| t.as_millis() as u64)
+        .max()
+        .unwrap_or(0);
     Ok(Pack {
         id: id.into(),
         manifest,
         sizes,
+        rev,
     })
 }
 
@@ -352,12 +367,30 @@ pub fn set_strip(
     check_action(action)?;
     let mut m = load(root, id)?;
     let (bytes, (w, h)) = read_png(src)?;
-    // Replacing the only animation may change the frame size.
     let others = m.animations.keys().any(|k| k != action);
-    let (frame, n) = fit_strip(if others { m.frame } else { None }, w, h, frames)?;
-    let file = format!("{action}.png");
-    std::fs::write(dir(root, id)?.join(&file), bytes).map_err(err)?;
+    let (frame, n) = if others {
+        fit_strip(m.frame, w, h, frames)?
+    } else if frames.is_none() && m.frame.is_some() {
+        // Replacing the only action: keep its frame size if the new strip fits it,
+        // otherwise work the size out afresh.
+        fit_strip(m.frame, w, h, None).or_else(|_| fit_strip(None, w, h, None))?
+    } else {
+        fit_strip(None, w, h, frames)?
+    };
+    let d = dir(root, id)?;
+    let file = strip_file_name(&m, action);
+    std::fs::write(d.join(&file), bytes).map_err(err)?;
     let old = m.animations.get(action);
+    // The old image goes once nothing else uses it.
+    if let Some(o) = old {
+        let shared = m
+            .animations
+            .iter()
+            .any(|(k, a)| k != action && a.file == o.file);
+        if o.file != file && !shared {
+            let _ = std::fs::remove_file(d.join(&o.file));
+        }
+    }
     let anim = Anim {
         file,
         row: 0,
@@ -368,6 +401,19 @@ pub fn set_strip(
     m.frame = Some(frame);
     m.animations.insert(action.into(), anim);
     save(root, id, &m)
+}
+
+/// A file name for an action's strip that no other action uses (sheets can be
+/// shared by several actions, and must not be overwritten).
+fn strip_file_name(m: &Manifest, action: &str) -> String {
+    let used = |f: &str| m.animations.iter().any(|(k, a)| k != action && a.file == f);
+    let mut name = format!("{action}.png");
+    let mut i = 2;
+    while used(&name) {
+        name = format!("{action}-{i}.png");
+        i += 1;
+    }
+    name
 }
 
 pub fn set_options(
@@ -416,10 +462,17 @@ pub fn import_sheet(root: &Path, json_path: &Path) -> Result<Pack> {
     if frame.width == 0 || frame.height == 0 {
         return Err("Frame width and height must be above 0".into());
     }
-    if m.animations.is_empty() {
-        return Err("buddy.json has no animations".into());
+    if !m.animations.contains_key("idle") {
+        return Err(
+            "buddy.json needs an \"idle\" animation; every other action falls back to it".into(),
+        );
     }
-    let src_dir = json_path.parent().unwrap_or(Path::new("."));
+    // Resolve links, and only read images that really live in this folder.
+    let src_dir = json_path
+        .parent()
+        .unwrap_or(Path::new("."))
+        .canonicalize()
+        .map_err(|e| format!("Could not open the buddy folder: {e}"))?;
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let mut problems = vec![];
     for (action, a) in m.animations.iter_mut() {
@@ -445,7 +498,16 @@ pub fn import_sheet(root: &Path, json_path: &Path) -> Result<Pack> {
         let size = if let Some(b) = files.get(&a.file) {
             png_size(b)?
         } else {
-            match read_png(&src_dir.join(&a.file)) {
+            let inside = src_dir
+                .join(&a.file)
+                .canonicalize()
+                .ok()
+                .filter(|p| p.starts_with(&src_dir));
+            let Some(path) = inside else {
+                problems.push(format!("{}: not found in the buddy.json folder", a.file));
+                continue;
+            };
+            match read_png(&path) {
                 Ok((b, s)) => {
                     files.insert(a.file.clone(), b);
                     s
@@ -646,5 +708,49 @@ mod tests {
             e.contains("row 5") && e.contains("dance") && e.contains("../x.png"),
             "{e}"
         );
+
+        let no_idle = r#"{ "name": "No idle", "image": "sheet.png", "frame": { "width": 64, "height": 64 },
+            "animations": { "wave": { "row": 1, "frames": 8 } } }"#;
+        std::fs::write(src.join("no-idle.json"), no_idle).unwrap();
+        assert!(import_sheet(&root, &src.join("no-idle.json"))
+            .unwrap_err()
+            .contains("idle"));
+    }
+
+    #[test]
+    fn replacing_one_action_keeps_a_shared_sheet() {
+        let root = tmp();
+        let src = tmp();
+        std::fs::write(src.join("idle.png"), png(512, 128)).unwrap();
+        let json = r#"{ "name": "Shared", "image": "idle.png", "frame": { "width": 64, "height": 64 },
+            "animations": { "idle": { "row": 0, "frames": 8 }, "wave": { "row": 1, "frames": 8 } } }"#;
+        std::fs::write(src.join("buddy.json"), json).unwrap();
+        let p = import_sheet(&root, &src.join("buddy.json")).unwrap();
+
+        std::fs::write(src.join("new-idle.png"), png(256, 64)).unwrap();
+        let p = set_strip(&root, &p.id, "idle", &src.join("new-idle.png"), None).unwrap();
+        let idle = &p.manifest.animations["idle"].file;
+        assert_ne!(idle, "idle.png", "the shared sheet is not overwritten");
+        assert_eq!(p.sizes["idle.png"], [512, 128], "wave still has its sheet");
+        assert_eq!(p.sizes[idle], [256, 64]);
+    }
+
+    #[test]
+    fn replacing_the_only_action_keeps_its_frame_size() {
+        let root = tmp();
+        let src = tmp();
+        std::fs::write(src.join("idle.png"), png(500, 120)).unwrap();
+        let p = create(&root, "Tall").unwrap();
+        let p = set_strip(&root, &p.id, "idle", &src.join("idle.png"), Some(5)).unwrap();
+        // Same non-square strip again, without a frame count.
+        let p = set_strip(&root, &p.id, "idle", &src.join("idle.png"), None).unwrap();
+        assert_eq!(
+            p.manifest.frame,
+            Some(Frame {
+                width: 100,
+                height: 120
+            })
+        );
+        assert_eq!(p.manifest.animations["idle"].frames, 5);
     }
 }

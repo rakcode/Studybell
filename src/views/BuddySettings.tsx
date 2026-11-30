@@ -52,6 +52,13 @@ function ActionRow({ pack, action, imgs, onPack }: { pack: BuddyPack; action: (t
   const { toast } = useApp();
   const [frames, setFrames] = useState("");
   const anim = pack.animations[action.id];
+  // The speed being typed, so a Loop click right after editing sends it too.
+  const [fps, setFps] = useState(String(anim?.fps ?? 8));
+  useEffect(() => setFps(String(anim?.fps ?? 8)), [anim?.fps]);
+  const fpsValue = () => {
+    const n = Math.round(Number(fps));
+    return n >= 1 && n <= 60 ? n : (anim?.fps ?? 8);
+  };
   const src = anim && imgs[anim.file];
   const run = async (f: () => Promise<BuddyPack>) => {
     try {
@@ -87,15 +94,16 @@ function ActionRow({ pack, action, imgs, onPack }: { pack: BuddyPack; action: (t
               min={1}
               max={60}
               className={`${input} w-[58px] py-1`}
-              defaultValue={anim.fps}
-              onBlur={(e) => {
-                const fps = Math.round(Number(e.target.value));
-                if (fps !== anim.fps) run(() => api.buddySetOptions(pack.id, action.id, fps, anim.loop ?? null));
+              value={fps}
+              onChange={(e) => setFps(e.target.value)}
+              onBlur={() => {
+                const n = Math.round(Number(fps));
+                if (n !== anim.fps) run(() => api.buddySetOptions(pack.id, action.id, n, anim.loop ?? null));
               }}
             />
             fps
           </label>
-          <Toggle checked={loop} onChange={(v) => run(() => api.buddySetOptions(pack.id, action.id, anim.fps, v))} label="Loop" />
+          <Toggle checked={loop} onChange={(v) => run(() => api.buddySetOptions(pack.id, action.id, fpsValue(), v))} label="Loop" />
           <Button onClick={upload}>Replace</Button>
           <Button variant="ghost" onClick={() => run(() => api.buddyRemoveAnim(pack.id, action.id))}>
             Remove
@@ -212,6 +220,18 @@ export function BuddySection() {
   const replace = (p: BuddyPack) => setPacks((ps) => ps.map((x) => (x.id === p.id ? p : x)));
   const editingPack = packs.find((p) => p.id === editing) ?? null;
 
+  // Radio group keys: arrows move between the modes you can pick (skipping "coming soon").
+  const modeKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const usable = MODES.filter((m) => !m.soon);
+    const i = usable.findIndex((m) => m.id === b.mode);
+    const next = usable[(i + step + usable.length) % usable.length];
+    setB({ mode: next.id });
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-mode="${next.id}"]`)?.focus();
+  };
+
   const create = async () => {
     try {
       const p = await api.buddyCreate(`My buddy ${packs.length + 1}`);
@@ -235,7 +255,7 @@ export function BuddySection() {
 
   return (
     <Section title="Buddy" desc="Your study buddy shows up in the app, on reminders and on the desktop. Keep Ding or bring your own animated character.">
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Desktop buddy">
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Desktop buddy" onKeyDown={modeKeys}>
         {MODES.map((m) => {
           const on = b.mode === m.id;
           return (
@@ -243,6 +263,8 @@ export function BuddySection() {
               key={m.id}
               role="radio"
               aria-checked={on}
+              tabIndex={on ? 0 : -1}
+              data-mode={m.id}
               disabled={m.soon}
               onClick={() => setB({ mode: m.id })}
               className={`rounded-lg border p-3 text-left transition-colors ${on ? "border-accent bg-accent-soft/40" : "border-line hover:border-line-strong"} ${m.soon ? "cursor-not-allowed opacity-60" : ""}`}

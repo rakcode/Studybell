@@ -160,6 +160,8 @@ export type BuddyPack = {
   animations: Record<string, BuddyAnim>;
   /** Pixel size [width, height] of each image file. */
   sizes: Record<string, [number, number]>;
+  /** Changes whenever an image is replaced. */
+  rev: number;
 };
 
 export const api = {
