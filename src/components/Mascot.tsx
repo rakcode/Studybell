@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { animFor, moodAction, useActivePack } from "../lib/buddy";
+import { animFor, moodAction, useActivePack, useReaction } from "../lib/buddy";
 import { Sprite } from "./Sprite";
 
 /**
@@ -82,6 +82,15 @@ function Face({ mood }: { mood: Mood }) {
 /** The buddy in use: a custom sprite pack if one is chosen in Settings, otherwise Ding. */
 export function MascotSvg({ mood = "happy", size = 96, animate = true, action }: { mood?: Mood; size?: number; animate?: boolean; action?: string }) {
   const custom = useActivePack();
+  const reaction = useReaction();
+  // A giggle/laugh reaction briefly takes over; buddies without it cheer instead.
+  if (reaction && animate) {
+    if (custom?.pack.animations[reaction]) action = reaction;
+    else {
+      mood = "cheer";
+      action = undefined;
+    }
+  }
   const pick = custom && animFor(custom.pack, action ?? moodAction(mood));
   if (custom && pick) {
     const src = custom.images[pick.anim.file];

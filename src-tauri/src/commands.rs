@@ -59,9 +59,24 @@ pub fn set_chapter_complete(
     chapter_id: String,
     done: bool,
 ) -> Result<Option<String>> {
-    let r = service::set_chapter_complete(&s.db.lock().unwrap(), &course_id, &chapter_id, done)?;
+    let conn = s.db.lock().unwrap();
+    let before = service::current_streak(&conn);
+    let r = service::set_chapter_complete(&conn, &course_id, &chapter_id, done)?;
+    if done {
+        let finished = service::course_complete(&conn, &course_id);
+        react(
+            &app,
+            service::reaction(before, service::current_streak(&conn), finished),
+        );
+    }
+    drop(conn);
     crate::data_changed(&app);
     Ok(r)
+}
+
+/// Tell every window's buddy to play a short reaction ("giggle" or "laugh").
+fn react(app: &AppHandle, action: &str) {
+    let _ = app.emit("buddy:react", action);
 }
 
 #[tauri::command]
@@ -81,7 +96,16 @@ pub fn set_task_complete(
     task_id: String,
     done: bool,
 ) -> Result<Option<String>> {
-    let r = service::set_task_complete(&s.db.lock().unwrap(), &task_id, done)?;
+    let conn = s.db.lock().unwrap();
+    let before = service::current_streak(&conn);
+    let r = service::set_task_complete(&conn, &task_id, done)?;
+    if done {
+        react(
+            &app,
+            service::reaction(before, service::current_streak(&conn), false),
+        );
+    }
+    drop(conn);
     crate::data_changed(&app);
     Ok(r)
 }
@@ -395,7 +419,23 @@ pub fn get_active_session(s: S) -> Option<SessionView> {
 
 #[tauri::command]
 pub fn finish_session(app: AppHandle, s: S, items: Vec<ItemRef>) -> Result<SessionView> {
-    let v = service::finish_session(&s.db.lock().unwrap(), &items)?;
+    let v = {
+        let conn = s.db.lock().unwrap();
+        let before = service::current_streak(&conn);
+        let v = service::finish_session(&conn, &items)?;
+        if !items.is_empty() {
+            let finished = items.iter().any(|i| {
+                i.course_id
+                    .as_deref()
+                    .is_some_and(|c| service::course_complete(&conn, c))
+            });
+            react(
+                &app,
+                service::reaction(before, service::current_streak(&conn), finished),
+            );
+        }
+        v
+    };
     crate::hide_buddy(&app);
     crate::data_changed(&app);
     let n = v.items.len();

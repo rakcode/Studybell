@@ -98,3 +98,35 @@ export function usePackImages(pack: BuddyPack | null, version: string, set: (img
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pack?.id, version]);
 }
+
+// ---------------------------------------------------------------- reactions (giggle / laugh)
+
+/** How long each reaction plays before the buddy goes back to its mood. */
+const REACTION_MS: Record<string, number> = { giggle: 2600, laugh: 4200 };
+
+let reaction: string | null = null;
+let reactionTimer: ReturnType<typeof setTimeout> | undefined;
+let reactStarted = false;
+const reactSubs = new Set<() => void>();
+
+function subscribeReaction(f: () => void) {
+  reactSubs.add(f);
+  if (!reactStarted) {
+    reactStarted = true;
+    listen<string>("buddy:react", (e) => {
+      reaction = e.payload;
+      reactSubs.forEach((g) => g());
+      clearTimeout(reactionTimer);
+      reactionTimer = setTimeout(() => {
+        reaction = null;
+        reactSubs.forEach((g) => g());
+      }, REACTION_MS[e.payload] ?? 3000);
+    });
+  }
+  return () => reactSubs.delete(f);
+}
+
+/** A short reaction the app asked every buddy to play right now, or null. */
+export function useReaction(): string | null {
+  return useSyncExternalStore(subscribeReaction, () => reaction);
+}

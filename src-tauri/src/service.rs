@@ -706,6 +706,48 @@ pub fn set_task_complete(conn: &Connection, task: &str, done: bool) -> Result<Op
     Ok(at)
 }
 
+// ---------------------------------------------------------------- buddy reactions
+
+/// Streak lengths worth a big celebration.
+const STREAK_MILESTONES: &[u32] = &[7, 14, 30, 50, 100, 200, 365];
+
+/// The active plan's current streak (0 without a plan).
+pub fn current_streak(conn: &Connection) -> u32 {
+    active_id(conn)
+        .and_then(|id| activity_dates(conn, &id))
+        .map(|d| streak(&d, today()))
+        .unwrap_or(0)
+}
+
+/// Every chapter of this course is done.
+pub fn course_complete(conn: &Connection, course: &str) -> bool {
+    let Some(a) = load_active(conn) else {
+        return false;
+    };
+    let Some(c) = a.plan.course(course) else {
+        return false;
+    };
+    let done: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM chapter_progress WHERE plan_id=?1 AND course_id=?2 AND completed_at IS NOT NULL",
+            params![a.id, course],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+    !c.chapters.is_empty() && done as usize >= c.chapters.len()
+}
+
+/// How the buddy reacts to finishing something: a big laugh for a finished
+/// course or a streak milestone, a giggle otherwise.
+pub fn reaction(streak_before: u32, streak_after: u32, course_finished: bool) -> &'static str {
+    let milestone = streak_after > streak_before && STREAK_MILESTONES.contains(&streak_after);
+    if course_finished || milestone {
+        "laugh"
+    } else {
+        "giggle"
+    }
+}
+
 pub fn save_task_note(conn: &Connection, task: &str, note: &str) -> Result<()> {
     let pid = active_id(conn)?;
     conn.execute(
@@ -1583,6 +1625,19 @@ mod tests {
             ),
             2
         );
+    }
+
+    #[test]
+    fn buddy_reacts_bigger_to_big_wins() {
+        assert_eq!(reaction(3, 3, false), "giggle");
+        assert_eq!(reaction(6, 7, false), "laugh", "7-day streak reached");
+        assert_eq!(
+            reaction(7, 7, false),
+            "giggle",
+            "milestone already reached today"
+        );
+        assert_eq!(reaction(8, 9, false), "giggle");
+        assert_eq!(reaction(2, 2, true), "laugh", "finished a course");
     }
 
     #[test]
