@@ -13,6 +13,8 @@ export const BUDDY_ACTIONS: { id: string; label: string; when: string; loop: boo
   { id: "worried", label: "Worried", when: "A few items behind.", loop: true, group: "mood" },
   { id: "angry", label: "Angry", when: "Far behind plan.", loop: true, group: "mood" },
   { id: "sleep", label: "Sleep", when: "Snoozed or late at night.", loop: true, group: "mood" },
+  { id: "giggle", label: "Giggle", when: "Ticking off a chapter or task.", loop: true, group: "mood" },
+  { id: "laugh", label: "Laugh", when: "Big wins: a finished course, streak milestones.", loop: true, group: "mood" },
   { id: "talk", label: "Talk", when: "Saying something on the desktop.", loop: true, group: "move" },
   { id: "walk", label: "Walk", when: "Roaming. Draw it facing right.", loop: true, group: "move" },
   { id: "run", label: "Run", when: "Hurrying over for a reminder.", loop: true, group: "move" },

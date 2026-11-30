@@ -76,7 +76,7 @@ function ActionRow({ pack, action, imgs, onPack }: { pack: BuddyPack; action: (t
           {action.id === "idle" && <Badge tone={anim ? "accent" : "amber"}>Required</Badge>}
         </div>
         <div className="text-[12px] text-ink-3">
-          {anim ? `${anim.frames} frame${anim.frames === 1 ? "" : "s"}${anim.file !== `${action.id}.png` ? ` · ${anim.file}, row ${anim.row + 1}` : ""}` : action.when}
+          {anim ? `${anim.frames} frame${anim.frames === 1 ? "" : "s"}${anim.row > 0 ? ` · ${anim.file}, row ${anim.row + 1}` : ""}` : action.when}
         </div>
       </div>
       {anim ? (

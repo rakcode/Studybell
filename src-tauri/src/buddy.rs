@@ -13,8 +13,8 @@ use std::path::{Path, PathBuf};
 
 /// Actions a pack can animate. Only `idle` is needed; the rest fall back to it.
 pub const ACTIONS: &[&str] = &[
-    "idle", "wave", "cheer", "curious", "worried", "angry", "focus", "sleep", "talk", "walk",
-    "run", "turn", "sit", "jump", "fall", "land", "dragged", "peek",
+    "idle", "wave", "cheer", "curious", "worried", "angry", "focus", "sleep", "giggle", "laugh",
+    "talk", "walk", "run", "turn", "sit", "jump", "fall", "land", "dragged", "peek",
 ];
 pub const MODES: &[&str] = &["roam", "corner", "app"];
 pub const BUILT_IN: &str = "ding";
