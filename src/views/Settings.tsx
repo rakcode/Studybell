@@ -338,7 +338,7 @@ function RemindersSection() {
     <Section title="Reminders" desc="Studybell runs in the tray and reminds you at this time. Missed reminders fire once when the PC wakes up, if it's still the same day.">
       <ReminderFields r={r} set={set} />
       <div className="mt-2 space-y-1">
-        <Toggle checked={r.notify} onChange={(notify) => set({ notify })} label="Windows notification" />
+        <Toggle checked={r.notify} onChange={(notify) => set({ notify })} label="Desktop notification" />
         <Toggle checked={r.popup} onChange={(popup) => set({ popup })} label="Reminder popup" hint="A small window with Start, Snooze and Skip today." />
         <Toggle checked={r.skipIfDone} onChange={(skipIfDone) => set({ skipIfDone })} label="Skip if I've already completed something today" />
         <Toggle
