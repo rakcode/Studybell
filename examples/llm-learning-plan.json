@@ -1,0 +1,1704 @@
+{
+  "$schema": "./plan.schema.json",
+  "schemaVersion": 1,
+  "plan": {
+    "id": "rakesh-llm-learning-plan",
+    "title": "AI / LLM Learning Plan",
+    "subtitle": "From fundamentals to training and fine-tuning LLMs",
+    "startDate": "2026-11-30",
+    "hoursPerWeek": 10,
+    "weekStartsOn": "monday"
+  },
+  "groundRules": [
+    {
+      "title": "No Claude Code or AI autocomplete for assignments",
+      "text": "Type the code yourself – that is where the understanding comes from."
+    },
+    {
+      "title": "Use Claude as a tutor, not a coder",
+      "text": "'Explain why this loss goes down', 'quiz me on attention' – not 'write this for me'."
+    },
+    {
+      "title": "Keep a learning log",
+      "text": "After every session write 3–5 lines in your own words. If you can't explain it, rewatch it."
+    },
+    {
+      "title": "Weekly review (Sunday, 15 min)",
+      "text": "Tick this week's boxes, move anything unfinished to next week. Slipping a week is fine – skipping understanding is not."
+    },
+    {
+      "title": "Annotate your old project",
+      "text": "From Phase 2 on, open your old Claude Code fine-tuning project and annotate lines as you learn what they do."
+    }
+  ],
+  "notes": [
+    {
+      "title": "Cost",
+      "text": "One Coursera Plus subscription covers Phases 0 (optional), 1, 3, 4 and the LoRA course. NVIDIA exams are paid separately (~US$125 Associate, ~US$200 Professional)."
+    },
+    {
+      "title": "Compute",
+      "text": "Radeon RX 6500 XT has no CUDA. Use Google Colab or Kaggle free GPUs for Phases 1–5; rent cloud GPUs for CS336, the capstone and vLLM."
+    }
+  ],
+  "courses": [
+    {
+      "id": "3b1b",
+      "title": "3Blue1Brown – Math intuition",
+      "provider": "3Blue1Brown (YouTube)",
+      "url": "https://www.3blue1brown.com/topics/linear-algebra",
+      "certificate": {
+        "available": false
+      },
+      "chapters": [
+        {
+          "id": "3b1b-la",
+          "title": "Essence of Linear Algebra, ch. 1–16",
+          "url": "https://www.3blue1brown.com/topics/linear-algebra"
+        },
+        {
+          "id": "3b1b-calc",
+          "title": "Essence of Calculus, ch. 1–7",
+          "url": "https://www.3blue1brown.com/topics/calculus"
+        },
+        {
+          "id": "3b1b-nn",
+          "title": "Neural Networks, ch. 1–4",
+          "url": "https://www.3blue1brown.com/topics/neural-networks"
+        }
+      ]
+    },
+    {
+      "id": "mls",
+      "title": "Machine Learning Specialization",
+      "provider": "DeepLearning.AI / Stanford (Coursera)",
+      "url": "https://www.coursera.org/specializations/machine-learning-introduction",
+      "certificate": {
+        "available": true,
+        "type": "Coursera specialization certificate"
+      },
+      "chapters": [
+        {
+          "id": "mls-c1w1",
+          "title": "C1 W1 – Linear regression, cost function, gradient descent"
+        },
+        {
+          "id": "mls-c1w2",
+          "title": "C1 W2 – Multiple features, vectorisation, feature scaling"
+        },
+        {
+          "id": "mls-c1w3",
+          "title": "C1 W3 – Logistic regression, overfitting, regularisation"
+        },
+        {
+          "id": "mls-c2w1",
+          "title": "C2 W1 – Neural networks, forward propagation"
+        },
+        {
+          "id": "mls-c2w2",
+          "title": "C2 W2 – Training, activations, softmax, Adam"
+        },
+        {
+          "id": "mls-c2w3",
+          "title": "C2 W3 – Bias/variance, ML development advice"
+        },
+        {
+          "id": "mls-c2w4",
+          "title": "C2 W4 – Decision trees and ensembles"
+        },
+        {
+          "id": "mls-c3w1",
+          "title": "C3 W1 – Clustering, anomaly detection"
+        },
+        {
+          "id": "mls-c3w2",
+          "title": "C3 W2 – Recommender systems"
+        },
+        {
+          "id": "mls-c3w3",
+          "title": "C3 W3 – Reinforcement learning"
+        }
+      ]
+    },
+    {
+      "id": "z2h",
+      "title": "Neural Networks: Zero to Hero",
+      "provider": "Andrej Karpathy (YouTube)",
+      "url": "https://karpathy.ai/zero-to-hero.html",
+      "certificate": {
+        "available": false
+      },
+      "chapters": [
+        {
+          "id": "z2h-1",
+          "title": "Building micrograd",
+          "url": "https://karpathy.ai/zero-to-hero.html",
+          "durationMinutes": 145
+        },
+        {
+          "id": "z2h-2",
+          "title": "makemore: bigram",
+          "durationMinutes": 117
+        },
+        {
+          "id": "z2h-3",
+          "title": "makemore Part 2: MLP",
+          "durationMinutes": 75
+        },
+        {
+          "id": "z2h-4",
+          "title": "makemore Part 3: Activations & Gradients, BatchNorm",
+          "durationMinutes": 115
+        },
+        {
+          "id": "z2h-5",
+          "title": "makemore Part 4: Becoming a Backprop Ninja",
+          "durationMinutes": 115
+        },
+        {
+          "id": "z2h-6",
+          "title": "makemore Part 5: Building a WaveNet",
+          "durationMinutes": 56
+        },
+        {
+          "id": "z2h-7",
+          "title": "Let's build GPT",
+          "durationMinutes": 116
+        },
+        {
+          "id": "z2h-8",
+          "title": "Let's build the GPT Tokenizer",
+          "durationMinutes": 133
+        }
+      ]
+    },
+    {
+      "id": "dlai-genai",
+      "title": "Generative AI with Large Language Models",
+      "provider": "DeepLearning.AI + AWS (Coursera)",
+      "url": "https://www.coursera.org/learn/generative-ai-with-llms",
+      "certificate": {
+        "available": true,
+        "type": "Coursera course certificate"
+      },
+      "chapters": [
+        {
+          "id": "dlai-m1",
+          "title": "Module 1 – Use cases, project lifecycle, pre-training"
+        },
+        {
+          "id": "dlai-m2",
+          "title": "Module 2 – Fine-tuning and evaluating LLMs"
+        },
+        {
+          "id": "dlai-m3",
+          "title": "Module 3 – RLHF and LLM-powered applications"
+        }
+      ]
+    },
+    {
+      "id": "ibm-ai-eng",
+      "title": "IBM AI Engineering Professional Certificate",
+      "provider": "IBM (Coursera)",
+      "url": "https://www.coursera.org/professional-certificates/ai-engineer",
+      "certificate": {
+        "available": true,
+        "type": "Coursera professional certificate"
+      },
+      "chapters": [
+        {
+          "id": "ibm-1",
+          "title": "Machine Learning with Python",
+          "durationMinutes": 1200
+        },
+        {
+          "id": "ibm-2",
+          "title": "Intro to Deep Learning & Neural Networks with Keras",
+          "durationMinutes": 600
+        },
+        {
+          "id": "ibm-3",
+          "title": "Deep Learning with Keras and TensorFlow",
+          "durationMinutes": 1380
+        },
+        {
+          "id": "ibm-4",
+          "title": "Intro to Neural Networks and PyTorch",
+          "durationMinutes": 1140
+        },
+        {
+          "id": "ibm-5",
+          "title": "Deep Learning with PyTorch",
+          "durationMinutes": 1260
+        },
+        {
+          "id": "ibm-6",
+          "title": "AI Capstone Project with Deep Learning",
+          "durationMinutes": 900
+        },
+        {
+          "id": "ibm-7",
+          "title": "Gen AI and LLMs: Architecture and Data Preparation",
+          "durationMinutes": 360
+        },
+        {
+          "id": "ibm-8",
+          "title": "Gen AI Foundational Models for NLP",
+          "durationMinutes": 600
+        },
+        {
+          "id": "ibm-9",
+          "title": "Gen AI Language Modeling with Transformers",
+          "durationMinutes": 540
+        },
+        {
+          "id": "ibm-10",
+          "title": "Gen AI Engineering and Fine-Tuning Transformers",
+          "durationMinutes": 480
+        },
+        {
+          "id": "ibm-11",
+          "title": "Gen AI Advanced Fine-Tuning for LLMs",
+          "durationMinutes": 540
+        },
+        {
+          "id": "ibm-12",
+          "title": "Fundamentals of AI Agents Using RAG and LangChain",
+          "durationMinutes": 540
+        },
+        {
+          "id": "ibm-13",
+          "title": "Project: Gen AI Applications with RAG and LangChain",
+          "durationMinutes": 540
+        }
+      ]
+    },
+    {
+      "id": "nvidia-nca",
+      "title": "NVIDIA-Certified Associate: Generative AI LLMs (NCA-GENL)",
+      "provider": "NVIDIA",
+      "url": "https://www.nvidia.com/en-us/learn/certification/generative-ai-llm-associate/",
+      "certificate": {
+        "available": true,
+        "type": "Exam (~US$125)"
+      },
+      "chapters": [
+        {
+          "id": "nca-prep",
+          "title": "Study guide + practice tests"
+        },
+        {
+          "id": "nca-exam",
+          "title": "Take the exam"
+        }
+      ]
+    },
+    {
+      "id": "hf-llm",
+      "title": "Hugging Face LLM Course",
+      "provider": "Hugging Face",
+      "url": "https://huggingface.co/learn/llm-course/chapter0/1",
+      "certificate": {
+        "available": true,
+        "type": "Chapter quiz"
+      },
+      "chapters": [
+        {
+          "id": "hf-0",
+          "title": "Setup",
+          "url": "https://huggingface.co/learn/llm-course/chapter0/1"
+        },
+        {
+          "id": "hf-1",
+          "title": "Transformer models",
+          "url": "https://huggingface.co/learn/llm-course/chapter1/1"
+        },
+        {
+          "id": "hf-2",
+          "title": "Using Transformers",
+          "url": "https://huggingface.co/learn/llm-course/chapter2/1"
+        },
+        {
+          "id": "hf-3",
+          "title": "Fine-tuning a pretrained model",
+          "url": "https://huggingface.co/learn/llm-course/chapter3/1"
+        },
+        {
+          "id": "hf-4",
+          "title": "Sharing models and tokenizers",
+          "url": "https://huggingface.co/learn/llm-course/chapter4/1"
+        },
+        {
+          "id": "hf-5",
+          "title": "The Datasets library",
+          "url": "https://huggingface.co/learn/llm-course/chapter5/1"
+        },
+        {
+          "id": "hf-6",
+          "title": "The Tokenizers library",
+          "url": "https://huggingface.co/learn/llm-course/chapter6/1"
+        },
+        {
+          "id": "hf-7",
+          "title": "Classical NLP tasks",
+          "url": "https://huggingface.co/learn/llm-course/chapter7/1"
+        },
+        {
+          "id": "hf-8",
+          "title": "How to ask for help",
+          "url": "https://huggingface.co/learn/llm-course/chapter8/1"
+        },
+        {
+          "id": "hf-9",
+          "title": "Building and sharing demos",
+          "url": "https://huggingface.co/learn/llm-course/chapter9/1"
+        },
+        {
+          "id": "hf-10",
+          "title": "Curate high-quality datasets",
+          "url": "https://huggingface.co/learn/llm-course/chapter10/1"
+        },
+        {
+          "id": "hf-11",
+          "title": "Fine-tune Large Language Models",
+          "url": "https://huggingface.co/learn/llm-course/chapter11/1"
+        },
+        {
+          "id": "hf-12",
+          "title": "Build Reasoning Models",
+          "url": "https://huggingface.co/learn/llm-course/chapter12/1"
+        }
+      ]
+    },
+    {
+      "id": "lora-peft",
+      "title": "Fine-Tune Your Own LLM: LoRA, QLoRA & PEFT",
+      "provider": "Board Infinity (Coursera)",
+      "url": "https://www.coursera.org/learn/fine-tune-your-own-llm-lora-qlora--peft",
+      "certificate": {
+        "available": true,
+        "type": "Coursera course certificate"
+      },
+      "chapters": [
+        {
+          "id": "lora-1",
+          "title": "Planning PEFT for a support agent"
+        },
+        {
+          "id": "lora-2",
+          "title": "LoRA and QLoRA mechanics"
+        },
+        {
+          "id": "lora-3",
+          "title": "Preparing data and chat templates"
+        },
+        {
+          "id": "lora-4",
+          "title": "Training and improving the model (DPO/ORPO)"
+        },
+        {
+          "id": "lora-5",
+          "title": "Evaluating, packaging and serving adapters"
+        }
+      ]
+    },
+    {
+      "id": "cs336",
+      "title": "Stanford CS336: Language Modeling from Scratch",
+      "provider": "Stanford (YouTube + GitHub)",
+      "url": "https://cs336.stanford.edu/",
+      "certificate": {
+        "available": false
+      },
+      "chapters": [
+        {
+          "id": "cs336-l1",
+          "title": "Lecture 1: Overview, tokenization",
+          "url": "https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV"
+        },
+        {
+          "id": "cs336-l2",
+          "title": "Lecture 2: PyTorch, resource accounting"
+        },
+        {
+          "id": "cs336-l3",
+          "title": "Lecture 3: Architectures, hyperparameters"
+        },
+        {
+          "id": "cs336-l4",
+          "title": "Lecture 4: Attention alternatives, MoE"
+        },
+        {
+          "id": "cs336-l5",
+          "title": "Lecture 5: GPUs, TPUs"
+        },
+        {
+          "id": "cs336-l6",
+          "title": "Lecture 6: Kernels, Triton"
+        },
+        {
+          "id": "cs336-l7",
+          "title": "Lecture 7: Parallelism"
+        },
+        {
+          "id": "cs336-l8",
+          "title": "Lecture 8: Parallelism"
+        },
+        {
+          "id": "cs336-l9",
+          "title": "Lecture 9: Scaling laws"
+        },
+        {
+          "id": "cs336-l10",
+          "title": "Lecture 10: Inference"
+        },
+        {
+          "id": "cs336-l11",
+          "title": "Lecture 11: Scaling laws"
+        },
+        {
+          "id": "cs336-l12",
+          "title": "Lecture 12: Evaluation"
+        },
+        {
+          "id": "cs336-l13",
+          "title": "Lecture 13: Data: sources, datasets"
+        },
+        {
+          "id": "cs336-l14",
+          "title": "Lecture 14: Data: filtering, dedup, mixing"
+        },
+        {
+          "id": "cs336-l15",
+          "title": "Lecture 15: Mid/post-training (SFT/RLHF)"
+        },
+        {
+          "id": "cs336-l16",
+          "title": "Lecture 16: Post-training: RLVR"
+        },
+        {
+          "id": "cs336-l17",
+          "title": "Lecture 17: Alignment: multimodality"
+        },
+        {
+          "id": "cs336-a1",
+          "title": "Assignment 1 – Basics",
+          "url": "https://github.com/stanford-cs336/assignment1-basics"
+        },
+        {
+          "id": "cs336-a2",
+          "title": "Assignment 2 – Systems",
+          "url": "https://github.com/stanford-cs336/assignment2-systems"
+        },
+        {
+          "id": "cs336-a3",
+          "title": "Assignment 3 – Scaling",
+          "url": "https://github.com/stanford-cs336/assignment3-scaling"
+        },
+        {
+          "id": "cs336-a4",
+          "title": "Assignment 4 – Data",
+          "url": "https://github.com/stanford-cs336/assignment4-data"
+        },
+        {
+          "id": "cs336-a5",
+          "title": "Assignment 5 – Alignment",
+          "url": "https://github.com/stanford-cs336/assignment5-alignment"
+        }
+      ]
+    },
+    {
+      "id": "capstone",
+      "title": "Capstone: your own fine-tuned model",
+      "provider": "Self",
+      "certificate": {
+        "available": false
+      },
+      "chapters": [
+        {
+          "id": "cap-1",
+          "title": "Plan and dataset"
+        },
+        {
+          "id": "cap-2",
+          "title": "Train and evaluate"
+        },
+        {
+          "id": "cap-3",
+          "title": "Ship and write up"
+        }
+      ]
+    },
+    {
+      "id": "nvidia-ncp",
+      "title": "NVIDIA-Certified Professional: Generative AI LLMs (NCP-GENL)",
+      "provider": "NVIDIA",
+      "url": "https://www.nvidia.com/en-us/learn/certification/generative-ai-llm-professional/",
+      "optional": true,
+      "certificate": {
+        "available": true,
+        "type": "Exam (~US$200)"
+      },
+      "chapters": [
+        {
+          "id": "ncp-prep",
+          "title": "Blueprint revision + practice"
+        },
+        {
+          "id": "ncp-exam",
+          "title": "Take the exam"
+        }
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "id": "phase-0",
+      "title": "Phase 0: Math intuition",
+      "description": "Free. Just enough math that gradients and matrices make sense.",
+      "optional": false,
+      "weeks": [
+        {
+          "week": 1,
+          "focus": "3Blue1Brown – Essence of Linear Algebra, ch. 1–16",
+          "chapters": [
+            {
+              "courseId": "3b1b",
+              "chapterId": "3b1b-la"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w1-t1",
+              "text": "Watch all chapters; pause and sketch the vectors yourself"
+            },
+            {
+              "id": "w1-t2",
+              "text": "In NumPy (no AI help): dot product, matrix multiply, transpose by hand-written loops, then compare with np.dot"
+            },
+            {
+              "id": "w1-t3",
+              "text": "Log: explain in your own words what a matrix multiply does to space"
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "3Blue1Brown – Essence of Calculus ch. 1–7 + Neural Networks ch. 1–4",
+          "chapters": [
+            {
+              "courseId": "3b1b",
+              "chapterId": "3b1b-calc"
+            },
+            {
+              "courseId": "3b1b",
+              "chapterId": "3b1b-nn"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w2-t1",
+              "text": "Understand derivative, chain rule, gradient"
+            },
+            {
+              "id": "w2-t2",
+              "text": "Write gradient descent for y = (x−3)² in plain Python and watch x converge"
+            },
+            {
+              "id": "w2-t3",
+              "text": "Log: what is backpropagation, in 5 lines"
+            },
+            {
+              "id": "w2-t4",
+              "text": "Optional: enrol in Math for ML & Data Science if you want a math certificate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-1",
+      "title": "Phase 1: Machine learning fundamentals",
+      "description": "Andrew Ng's Machine Learning Specialization (Coursera, certificate). ~95 hours total.",
+      "optional": false,
+      "weeks": [
+        {
+          "week": 3,
+          "focus": "ML Specialization, Course 1 – Week 1: linear regression, cost function, gradient descent",
+          "chapters": [
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c1w1"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w3-t1",
+              "text": "Finish all videos, quizzes and optional labs"
+            },
+            {
+              "id": "w3-t2",
+              "text": "Log: what a cost function measures and why we minimise it"
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Course 1 – Week 2: multiple features, vectorisation, feature scaling, learning rate",
+          "chapters": [
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c1w2"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w4-t1",
+              "text": "Graded lab done"
+            },
+            {
+              "id": "w4-t2",
+              "text": "Experiment: try 3 learning rates on the lab and note what happens"
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Course 1 – Week 3: logistic regression, overfitting, regularisation",
+          "chapters": [
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c1w3"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w5-t1",
+              "text": "Graded lab done – Course 1 certificate"
+            },
+            {
+              "id": "w5-t2",
+              "text": "Log: what overfitting is and two ways to fix it"
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Course 2 – Week 1: neural networks, layers, forward propagation",
+          "chapters": [
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c2w1"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w6-t1",
+              "text": "Graded lab done"
+            },
+            {
+              "id": "w6-t2",
+              "text": "Draw a 2-layer network on paper with shapes of every weight matrix"
+            }
+          ]
+        },
+        {
+          "week": 7,
+          "focus": "Course 2 – Week 2: training a network, activations, softmax, Adam",
+          "chapters": [
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c2w2"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w7-t1",
+              "text": "Graded lab done"
+            },
+            {
+              "id": "w7-t2",
+              "text": "Log: why we need non-linear activations"
+            }
+          ]
+        },
+        {
+          "week": 8,
+          "focus": "Course 2 – Weeks 3–4: bias/variance, train/val/test splits, decision trees",
+          "chapters": [
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c2w3"
+            },
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c2w4"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w8-t1",
+              "text": "Graded labs done – Course 2 certificate"
+            },
+            {
+              "id": "w8-t2",
+              "text": "Log: how to diagnose high bias vs high variance"
+            }
+          ]
+        },
+        {
+          "week": 9,
+          "focus": "Course 3 – Weeks 1–2: clustering, anomaly detection, recommender systems",
+          "chapters": [
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c3w1"
+            },
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c3w2"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w9-t1",
+              "text": "Graded labs done"
+            }
+          ]
+        },
+        {
+          "week": 10,
+          "focus": "Course 3 – Week 3: reinforcement learning (helps later with RLHF)",
+          "chapters": [
+            {
+              "courseId": "mls",
+              "chapterId": "mls-c3w3"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w10-t1",
+              "text": "Graded lab done – Machine Learning Specialization certificate"
+            },
+            {
+              "id": "w10-t2",
+              "text": "Add the certificate to LinkedIn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-2",
+      "title": "Phase 2: Build it yourself (most important)",
+      "description": "Karpathy's Neural Networks: Zero to Hero. Free. Type every line yourself.",
+      "optional": false,
+      "weeks": [
+        {
+          "week": 11,
+          "focus": "Zero to Hero #1 – Building micrograd, 2h25m",
+          "chapters": [
+            {
+              "courseId": "z2h",
+              "chapterId": "z2h-1"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w11-t1",
+              "text": "Type micrograd yourself from the video, no copy-paste"
+            },
+            {
+              "id": "w11-t2",
+              "text": "Train a tiny MLP with your micrograd on a toy dataset"
+            },
+            {
+              "id": "w11-t3",
+              "text": "Log: what .backward() actually does"
+            }
+          ]
+        },
+        {
+          "week": 12,
+          "focus": "Zero to Hero #2 – makemore: bigram language model, 1h57m",
+          "chapters": [
+            {
+              "courseId": "z2h",
+              "chapterId": "z2h-2"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w12-t1",
+              "text": "Rebuild the bigram model on a names list"
+            },
+            {
+              "id": "w12-t2",
+              "text": "Do the exercises in the video description"
+            }
+          ]
+        },
+        {
+          "week": 13,
+          "focus": "Zero to Hero #3 – makemore Part 2: MLP (1h15m) + #4 Activations, gradients, BatchNorm (1h55m)",
+          "chapters": [
+            {
+              "courseId": "z2h",
+              "chapterId": "z2h-3"
+            },
+            {
+              "courseId": "z2h",
+              "chapterId": "z2h-4"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w13-t1",
+              "text": "Reproduce the MLP and get validation loss near the video's"
+            },
+            {
+              "id": "w13-t2",
+              "text": "Plot activation/gradient histograms like in #4"
+            }
+          ]
+        },
+        {
+          "week": 14,
+          "focus": "Zero to Hero #5 – Becoming a Backprop Ninja (1h55m) + #6 Building a WaveNet (56m)",
+          "chapters": [
+            {
+              "courseId": "z2h",
+              "chapterId": "z2h-5"
+            },
+            {
+              "courseId": "z2h",
+              "chapterId": "z2h-6"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w14-t1",
+              "text": "Do every manual-backprop exercise from #5 – this is the hard, valuable one"
+            },
+            {
+              "id": "w14-t2",
+              "text": "Log: why BatchNorm helps training"
+            }
+          ]
+        },
+        {
+          "week": 15,
+          "focus": "Zero to Hero #7 – Let's build GPT from scratch, 1h56m",
+          "chapters": [
+            {
+              "courseId": "z2h",
+              "chapterId": "z2h-7"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w15-t1",
+              "text": "Build the GPT yourself and train it on Colab/Kaggle GPU"
+            },
+            {
+              "id": "w15-t2",
+              "text": "Train it on your own text (e.g. Kannada stories or anime scripts) and sample from it"
+            }
+          ]
+        },
+        {
+          "week": 16,
+          "focus": "Zero to Hero #8 – Let's build the GPT Tokenizer, 2h13m",
+          "chapters": [
+            {
+              "courseId": "z2h",
+              "chapterId": "z2h-8"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w16-t1",
+              "text": "Implement BPE tokenizer yourself"
+            },
+            {
+              "id": "w16-t2",
+              "text": "Mini project: push your tiny GPT + tokenizer to GitHub with a README explaining each part"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-3",
+      "title": "Phase 3: LLM big picture",
+      "description": "DeepLearning.AI + AWS: Generative AI with Large Language Models (Coursera, certificate). Short, 2 weeks.",
+      "optional": false,
+      "weeks": [
+        {
+          "week": 17,
+          "focus": "DeepLearning.AI + AWS – Generative AI with LLMs, Module 1: use cases, project lifecycle, pre-training, scaling laws",
+          "chapters": [
+            {
+              "courseId": "dlai-genai",
+              "chapterId": "dlai-m1"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w17-t1",
+              "text": "Videos, quiz and lab done"
+            },
+            {
+              "id": "w17-t2",
+              "text": "Log: the LLM project lifecycle in your own words, and what compute-optimal (Chinchilla) training means"
+            }
+          ]
+        },
+        {
+          "week": 18,
+          "focus": "Generative AI with LLMs – Modules 2 & 3: fine-tuning & evaluation (PEFT/LoRA), RLHF, LLM-powered apps",
+          "chapters": [
+            {
+              "courseId": "dlai-genai",
+              "chapterId": "dlai-m2"
+            },
+            {
+              "courseId": "dlai-genai",
+              "chapterId": "dlai-m3"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w18-t1",
+              "text": "Labs done – DeepLearning.AI certificate, add to LinkedIn"
+            },
+            {
+              "id": "w18-t2",
+              "text": "Compare with what you built in Zero to Hero: which parts did Karpathy's GPT not have?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-4",
+      "title": "Phase 4: IBM AI Engineering Professional Certificate + NVIDIA Associate exam",
+      "description": "Coursera, 13 courses, professional certificate. Move fast through 1–6, slow down for 7–11. Then the NVIDIA NCA-GENL exam.",
+      "optional": false,
+      "weeks": [
+        {
+          "week": 19,
+          "focus": "IBM AI Engineering – Course 1: Machine Learning with Python (~20h)",
+          "chapters": [
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-1"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w19-t1",
+              "text": "Revision: videos at 1.5–2×, do every graded quiz and lab"
+            },
+            {
+              "id": "w19-t2",
+              "text": "Note anything new vs Andrew Ng's course"
+            }
+          ]
+        },
+        {
+          "week": 20,
+          "focus": "IBM Courses 2 & 3: Deep Learning with Keras / Keras & TensorFlow (~33h)",
+          "chapters": [
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-2"
+            },
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-3"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w20-t1",
+              "text": "Skim videos, complete graded items"
+            },
+            {
+              "id": "w20-t2",
+              "text": "Focus on CNN parts – useful for your YOLO/vision work"
+            }
+          ]
+        },
+        {
+          "week": 21,
+          "focus": "IBM Courses 4 & 5: Intro to Neural Networks & PyTorch / Deep Learning with PyTorch (~40h)",
+          "chapters": [
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-4"
+            },
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-5"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w21-t1",
+              "text": "Do all PyTorch labs properly – PyTorch is the tool for everything after this"
+            },
+            {
+              "id": "w21-t2",
+              "text": "Write your own training loop (Dataset, DataLoader, optimizer, loss) from memory"
+            }
+          ]
+        },
+        {
+          "week": 22,
+          "focus": "IBM Course 6: AI Capstone Project with Deep Learning (~15h)",
+          "chapters": [
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-6"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w22-t1",
+              "text": "Complete capstone"
+            },
+            {
+              "id": "w22-t2",
+              "text": "Log: what decisions you made and why"
+            }
+          ]
+        },
+        {
+          "week": 23,
+          "focus": "IBM Courses 7 & 8: Gen AI & LLMs – Architecture & Data Prep; Foundational Models for NLP (~16h)",
+          "chapters": [
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-7"
+            },
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-8"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w23-t1",
+              "text": "All labs done"
+            },
+            {
+              "id": "w23-t2",
+              "text": "Log: GPT vs BERT vs T5 – when would you use each"
+            }
+          ]
+        },
+        {
+          "week": 24,
+          "focus": "IBM Courses 9 & 10: Language Modeling with Transformers; Engineering & Fine-Tuning Transformers – LoRA/QLoRA (~17h)",
+          "chapters": [
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-9"
+            },
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-10"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w24-t1",
+              "text": "All labs done"
+            },
+            {
+              "id": "w24-t2",
+              "text": "Run a LoRA fine-tune yourself and change rank/alpha – record the effect"
+            }
+          ]
+        },
+        {
+          "week": 25,
+          "focus": "IBM Course 11: Advanced Fine-Tuning for LLMs – instruction tuning, reward models, RLHF, DPO, PPO (~9h)",
+          "chapters": [
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-11"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w25-t1",
+              "text": "All labs done"
+            },
+            {
+              "id": "w25-t2",
+              "text": "Log: difference between SFT, RLHF and DPO in plain words"
+            }
+          ]
+        },
+        {
+          "week": 26,
+          "focus": "IBM Courses 12 & 13: AI Agents with RAG & LangChain + project (~18h)",
+          "chapters": [
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-12"
+            },
+            {
+              "courseId": "ibm-ai-eng",
+              "chapterId": "ibm-13"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w26-t1",
+              "text": "Finish project – IBM AI Engineering Professional Certificate"
+            },
+            {
+              "id": "w26-t2",
+              "text": "Add certificate to LinkedIn and resume"
+            }
+          ]
+        },
+        {
+          "week": 27,
+          "focus": "NVIDIA-Certified Associate: Generative AI LLMs (NCA-GENL) – exam prep",
+          "chapters": [
+            {
+              "courseId": "nvidia-nca",
+              "chapterId": "nca-prep"
+            },
+            {
+              "courseId": "nvidia-nca",
+              "chapterId": "nca-exam"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w27-t1",
+              "text": "Read the exam study guide on the NVIDIA page and map each topic to what you've learned"
+            },
+            {
+              "id": "w27-t2",
+              "text": "Do 2 practice tests; revise weak areas"
+            },
+            {
+              "id": "w27-t3",
+              "text": "Book and take the exam – NVIDIA badge on LinkedIn/Credly"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-5",
+      "title": "Phase 5: Hugging Face LLM Course + LoRA/QLoRA course",
+      "description": "Hugging Face course is free – transformers, datasets, PEFT, TRL. Then a short hands-on PEFT course with a certificate.",
+      "optional": false,
+      "weeks": [
+        {
+          "week": 28,
+          "focus": "Hugging Face LLM Course – Ch. 0–3: setup, Transformer models, using Transformers, fine-tuning a pretrained model",
+          "chapters": [
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-0"
+            },
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-1"
+            },
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-2"
+            },
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-3"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w28-t1",
+              "text": "Do every notebook"
+            },
+            {
+              "id": "w28-t2",
+              "text": "Take the Chapter 1 certification quiz"
+            }
+          ]
+        },
+        {
+          "week": 29,
+          "focus": "HF Ch. 4–6: sharing models, Datasets library, Tokenizers library",
+          "chapters": [
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-4"
+            },
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-5"
+            },
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-6"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w29-t1",
+              "text": "Push one fine-tuned model to your Hugging Face account"
+            },
+            {
+              "id": "w29-t2",
+              "text": "Train a tokenizer on your own corpus"
+            }
+          ]
+        },
+        {
+          "week": 30,
+          "focus": "HF Ch. 7 & 9: classical NLP tasks, building demos with Gradio (skip Ch. 8)",
+          "chapters": [
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-7"
+            },
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-9"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w30-t1",
+              "text": "Build one Gradio demo and host it on HF Spaces"
+            }
+          ]
+        },
+        {
+          "week": 31,
+          "focus": "HF Ch. 10–12: curating datasets, fine-tuning LLMs (SFT, chat templates, LoRA with TRL), building reasoning models (GRPO)",
+          "chapters": [
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-10"
+            },
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-11"
+            },
+            {
+              "courseId": "hf-llm",
+              "chapterId": "hf-12"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w31-t1",
+              "text": "Fine-tune a small open model (0.5–3B) with TRL SFTTrainer + LoRA"
+            },
+            {
+              "id": "w31-t2",
+              "text": "Now reopen your old Claude Code fine-tune project – you should recognise every piece"
+            }
+          ]
+        },
+        {
+          "week": 32,
+          "focus": "Fine-Tune Your Own LLM: LoRA, QLoRA & PEFT – all 5 modules, ~10h",
+          "chapters": [
+            {
+              "courseId": "lora-peft",
+              "chapterId": "lora-1"
+            },
+            {
+              "courseId": "lora-peft",
+              "chapterId": "lora-2"
+            },
+            {
+              "courseId": "lora-peft",
+              "chapterId": "lora-3"
+            },
+            {
+              "courseId": "lora-peft",
+              "chapterId": "lora-4"
+            },
+            {
+              "courseId": "lora-peft",
+              "chapterId": "lora-5"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w32-t1",
+              "text": "Finish course – certificate"
+            },
+            {
+              "id": "w32-t2",
+              "text": "Practise data formats (Alpaca, ChatML, ShareGPT) and a DPO/ORPO round"
+            },
+            {
+              "id": "w32-t3",
+              "text": "Merge an adapter and serve it with vLLM – log the steps"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-6",
+      "title": "Phase 6: Stanford CS336: Language Modeling from Scratch",
+      "description": "Free, hard, research-level. Needs rented GPUs for parts.",
+      "optional": false,
+      "weeks": [
+        {
+          "week": 33,
+          "focus": "Stanford CS336 – Lectures 1–2: tokenization, PyTorch/einops, resource accounting (FLOPs, memory)",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l1"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l2"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w33-t1",
+              "text": "Start Assignment 1 – Basics (GitHub): BPE tokenizer"
+            }
+          ]
+        },
+        {
+          "week": 34,
+          "focus": "CS336 Lectures 3–4: architectures, hyperparameters, attention alternatives, MoE",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l3"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l4"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w34-t1",
+              "text": "Assignment 1: implement Transformer + AdamW from scratch"
+            }
+          ]
+        },
+        {
+          "week": 35,
+          "focus": "CS336 – catch-up week",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-a1"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w35-t1",
+              "text": "Assignment 1: train the model on TinyStories (rent a GPU if needed), pass all tests"
+            }
+          ]
+        },
+        {
+          "week": 36,
+          "focus": "CS336 Lectures 5–7: GPUs/TPUs, kernels & Triton, parallelism",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l5"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l6"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l7"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w36-t1",
+              "text": "Assignment 2 – Systems (GitHub): profiling and benchmarking, start FlashAttention2 in Triton"
+            }
+          ]
+        },
+        {
+          "week": 37,
+          "focus": "CS336 Lectures 8–10: parallelism, scaling laws, inference",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l8"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l9"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l10"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-a2"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w37-t1",
+              "text": "Assignment 2: distributed / memory-efficient training parts (needs multi-GPU – rent or do the single-GPU parts)"
+            }
+          ]
+        },
+        {
+          "week": 38,
+          "focus": "CS336 Lectures 11–12: scaling laws, evaluation",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l11"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l12"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-a3"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w38-t1",
+              "text": "Assignment 3 – Scaling (GitHub): do the analysis parts (the training API is Stanford-only)"
+            }
+          ]
+        },
+        {
+          "week": 39,
+          "focus": "CS336 Lectures 13–14: data sources, filtering, deduplication, mixing",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l13"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l14"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w39-t1",
+              "text": "Assignment 4 – Data (GitHub): Common Crawl → pretraining data"
+            }
+          ]
+        },
+        {
+          "week": 40,
+          "focus": "CS336 – Assignment 4 continued",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-a4"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w40-t1",
+              "text": "Finish filtering and deduplication; log what quality filters did to the data"
+            }
+          ]
+        },
+        {
+          "week": 41,
+          "focus": "CS336 Lectures 15–16: SFT/RLHF, RLVR",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l15"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l16"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w41-t1",
+              "text": "Assignment 5 – Alignment (GitHub): SFT for math reasoning"
+            }
+          ]
+        },
+        {
+          "week": 42,
+          "focus": "CS336 Lecture 17 (+ guest lectures, optional)",
+          "chapters": [
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-l17"
+            },
+            {
+              "courseId": "cs336",
+              "chapterId": "cs336-a5"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w42-t1",
+              "text": "Assignment 5: RL for reasoning (GRPO); optional DPO safety part"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-7",
+      "title": "Phase 7: Capstone: redo your own fine-tune by hand",
+      "description": "Your portfolio piece.",
+      "optional": false,
+      "weeks": [
+        {
+          "week": 43,
+          "focus": "Capstone – plan and data",
+          "chapters": [
+            {
+              "courseId": "capstone",
+              "chapterId": "cap-1"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w43-t1",
+              "text": "Pick your earlier fine-tune task (e.g. Karnata coding model) and a base model"
+            },
+            {
+              "id": "w43-t2",
+              "text": "Write down WHY this base model, this dataset size, this format"
+            },
+            {
+              "id": "w43-t3",
+              "text": "Build and clean the dataset yourself; create a held-out eval set"
+            }
+          ]
+        },
+        {
+          "week": 44,
+          "focus": "Capstone – train and evaluate",
+          "chapters": [
+            {
+              "courseId": "capstone",
+              "chapterId": "cap-2"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w44-t1",
+              "text": "Run baseline eval before training"
+            },
+            {
+              "id": "w44-t2",
+              "text": "LoRA/QLoRA SFT runs; sweep rank, learning rate, epochs and log results (W&B or a sheet)"
+            },
+            {
+              "id": "w44-t3",
+              "text": "Optional: a DPO round on preference pairs"
+            }
+          ]
+        },
+        {
+          "week": 45,
+          "focus": "Capstone – ship and write up",
+          "chapters": [
+            {
+              "courseId": "capstone",
+              "chapterId": "cap-3"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w45-t1",
+              "text": "Push model + model card to Hugging Face, code to GitHub"
+            },
+            {
+              "id": "w45-t2",
+              "text": "Write-up: each decision and its result; post on LinkedIn"
+            },
+            {
+              "id": "w45-t3",
+              "text": "Update resume for AI/ML Engineer roles"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-8",
+      "title": "Phase 8: Optional: NVIDIA Professional certification",
+      "description": "Intermediate-level credential for designing, training and fine-tuning LLMs. NVIDIA recommends 2–3 years of hands-on LLM experience.",
+      "optional": true,
+      "weeks": [
+        {
+          "week": 46,
+          "focus": "Optional: NVIDIA-Certified Professional: Generative AI LLMs (NCP-GENL) – prep",
+          "chapters": [
+            {
+              "courseId": "nvidia-ncp",
+              "chapterId": "ncp-prep"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w46-t1",
+              "text": "Check the exam is open for registration (page showed 'coming soon')"
+            },
+            {
+              "id": "w46-t2",
+              "text": "Revise distributed training, PEFT, RAG, evaluation and profiling against the exam blueprint"
+            },
+            {
+              "id": "w46-t3",
+              "text": "Practice questions; note gaps"
+            }
+          ]
+        },
+        {
+          "week": 47,
+          "focus": "Optional: NCP-GENL – final revision and exam (120 min, ~US$200)",
+          "chapters": [
+            {
+              "courseId": "nvidia-ncp",
+              "chapterId": "ncp-exam"
+            }
+          ],
+          "tasks": [
+            {
+              "id": "w47-t1",
+              "text": "Take the exam"
+            },
+            {
+              "id": "w47-t2",
+              "text": "Professional-level NVIDIA credential on resume and LinkedIn"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+[package]
+name = "studybell"
+version = "0.1.0"
+description = "Studybell: a daily study bell and offline learning plan tracker"
+license = "Apache-2.0"
+edition = "2021"
+
+[lib]
+name = "studybell_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-notification = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-clipboard-manager = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite_migration = "2"
+jsonschema = { version = "0.33", default-features = false }
+chrono = { version = "0.4", features = ["serde"] }
+tokio = { version = "1", features = ["time"] }
+argon2 = "0.5"
+rand_core = { version = "0.6", features = ["getrandom"] }

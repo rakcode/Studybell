@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plan.schema.json",
+  "title": "Learning Plan",
+  "description": "A phased, week-by-week learning plan with courses, chapters, tasks, ground rules and notes. Imported into the Learning Tracker app.",
+  "type": "object",
+  "required": ["schemaVersion", "plan", "courses", "phases"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "plan": {
+      "type": "object",
+      "required": ["id", "title", "startDate"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "Stable id. Re-importing a plan with the same id keeps progress." },
+        "title": { "type": "string", "minLength": 1 },
+        "subtitle": { "type": "string" },
+        "startDate": { "type": "string", "format": "date", "description": "YYYY-MM-DD. Week 1 starts on this date; week N starts startDate + (N-1)*7 days." },
+        "hoursPerWeek": { "type": "number", "minimum": 0 },
+        "weekStartsOn": { "enum": ["monday", "sunday"], "default": "monday" }
+      }
+    },
+    "groundRules": { "type": "array", "items": { "$ref": "#/$defs/titledText" } },
+    "notes": { "type": "array", "items": { "$ref": "#/$defs/titledText" } },
+    "courses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "chapters"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "title": { "type": "string", "minLength": 1 },
+          "provider": { "type": "string" },
+          "url": { "type": "string", "format": "uri" },
+          "optional": { "type": "boolean", "default": false },
+          "certificate": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "available": { "type": "boolean" },
+              "type": { "type": "string" }
+            }
+          },
+          "chapters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "title"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "$ref": "#/$defs/id", "description": "Unique across the whole plan." },
+                "title": { "type": "string", "minLength": 1 },
+                "url": { "type": "string", "format": "uri" },
+                "durationMinutes": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "weeks"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "optional": { "type": "boolean", "default": false },
+          "weeks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["week", "focus"],
+              "additionalProperties": false,
+              "properties": {
+                "week": { "type": "integer", "minimum": 1, "description": "Global week number, unique and contiguous across phases." },
+                "focus": { "type": "string", "minLength": 1, "description": "What to learn this week." },
+                "chapters": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["courseId", "chapterId"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "courseId": { "$ref": "#/$defs/id" },
+                      "chapterId": { "$ref": "#/$defs/id" }
+                    }
+                  }
+                },
+                "tasks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "text"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": { "$ref": "#/$defs/id", "description": "Unique across the whole plan." },
+                      "text": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "maxLength": 64 },
+    "titledText": {
+      "type": "object",
+      "required": ["title", "text"],
+      "additionalProperties": false,
+      "properties": { "title": { "type": "string" }, "text": { "type": "string" } }
+    }
+  }
+}
