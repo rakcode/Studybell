@@ -91,11 +91,11 @@ async function reload() {
   let next: LoadedPack | null = null;
   try {
     const s = await api.getSettings();
-    const id = s.buddy?.pack ?? "ding";
-    if (id !== "ding") {
-      const pack = (await api.buddyPacks()).find((p) => p.id === id);
-      if (pack && Object.keys(pack.animations).length) next = { pack, images: await api.buddyImages(id) };
-    }
+    const packs = await api.buddyPacks();
+    // The chosen buddy, or Missy if it's missing (deleted, or never had any images).
+    const chosen = packs.find((p) => p.id === s.buddy?.pack && Object.keys(p.animations).length);
+    const pack = chosen ?? packs.find((p) => p.builtIn);
+    if (pack) next = { pack, images: await api.buddyImages(pack.id) };
   } catch {
     next = null;
   }
@@ -115,10 +115,10 @@ function subscribe(f: () => void) {
   return () => subs.delete(f);
 }
 
-/** The custom buddy in use right now (null for Ding), outside React. */
+/** The buddy in use right now (null until it has loaded), outside React. */
 export const currentPack = () => active;
 
-/** The custom buddy in use, or null for Ding. */
+/** The buddy in use (null until it has loaded). */
 export function useActivePack(): LoadedPack | null {
   return useSyncExternalStore(subscribe, () => active);
 }

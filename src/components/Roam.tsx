@@ -151,10 +151,7 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
     let showPack: LoadedPack | null = currentPack();
 
     (async () => {
-      if (packId === "ding") {
-        showPack = null;
-        setPreview({ pack: null });
-      } else if (packId) {
+      if (packId) {
         const pack = (await api.buddyPacks()).find((p) => p.id === packId);
         if (pack) {
           showPack = { pack, images: await api.buddyImages(packId) };

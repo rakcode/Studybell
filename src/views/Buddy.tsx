@@ -11,7 +11,7 @@ import { Roam } from "../components/Roam";
 import { dragUntilDropped } from "../lib/drag";
 
 /**
- * Desktop buddy (window label `buddy`): a small transparent, always-on-top Ding
+ * Desktop buddy (window label `buddy`): a small transparent, always-on-top buddy
  * that keeps you company during a study session. Drag to move; click to open
  * today's notes or finish the session.
  */
