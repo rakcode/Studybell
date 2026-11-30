@@ -291,9 +291,13 @@ Action: BEING PICKED UP by the back of the collar (no hand visible, the collar i
 
 **peek (8 frames)**
 ```text
-Use the attached character exactly: same design, colors, proportions and pixel size, and the SAME head size as in the standing poses (not a close-up). Draw a sprite animation strip: ONE horizontal row of 8 frames, evenly spaced with wide gaps. Same character size in every frame. Pixel art: chunky square pixels, hard edges, 1-pixel dark outline, flat colors, no blur. Background: flat solid magenta #FF00FF. No checkerboard, shadows, ground line, borders, numbers or text. Landscape image.
+Use the attached character exactly: same design, colors and pixel size. IMPORTANT: draw the character at the SAME scale as the full-body standing sprites — the head must be the same size as in the standing poses, NOT a close-up. Draw a sprite animation strip: ONE horizontal row of 8 frames, evenly spaced with wide gaps. Pixel art: chunky square pixels, hard edges, 1-pixel dark outline, flat colors, no blur. Background: flat solid magenta #FF00FF. No checkerboard, shadows, ground line, borders, numbers or text. Landscape image.
 
-Action: PEEKING IN from the left edge of each frame, as if leaning around a wall. The left edge of each frame is the wall: anything past it is hidden (cut off with a straight vertical line). Frame 1: only the top of the hair is visible. Frame 2: the eyes appear, looking right. Frame 3: half the face, eyes looking up. Frame 4: half the face, eyes looking down. Frame 5: more of the head, looking right, curious. Frame 6: the whole head and one hand gripping the edge, looking at the viewer. Frame 7: same, a big smile. Frame 8: same, a tiny wave with the gripping hand.
+Action: PEEKING IN from behind a wall on the left. In EVERY frame the wall is the LEFT edge of the frame: the character is cut off there by a straight vertical line, at exactly the same position in every frame. The head is the SAME SIZE in every frame and the eyes are at the SAME HEIGHT in every frame — only how far the character leans out changes.
+
+Frames 1–2 (peeking in): frame 1 shows only one eye and a bit of hair past the edge; frame 2 shows half the face, curious.
+Frames 3–6 (looking around, half the face and one shoulder visible, leaning out the same amount in all four): frame 3 eyes look up, frame 4 eyes look left toward the wall, frame 5 eyes look down, frame 6 eyes look right at the viewer with a smile.
+Frames 7–8 (waving): the whole head and one shoulder are past the edge, big smile; frame 7 the hand is raised with the palm out, frame 8 the hand is tilted in a small wave with tiny yellow wave lines.
 ```
 
 ## Step 3: Clean up the images
