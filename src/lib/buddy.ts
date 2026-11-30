@@ -115,6 +115,9 @@ function subscribe(f: () => void) {
   return () => subs.delete(f);
 }
 
+/** The custom buddy in use right now (null for Ding), outside React. */
+export const currentPack = () => active;
+
 /** The custom buddy in use, or null for Ding. */
 export function useActivePack(): LoadedPack | null {
   return useSyncExternalStore(subscribe, () => active);

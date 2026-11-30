@@ -28,7 +28,7 @@ ACTIONS = {
     "thumbsup": (4, 6, True), "trophy": (4, 6, True), "sad": (4, 4, True),
     "talk": (4, 6, True), "walk": (6, 8, True), "run": (6, 12, True), "turn": (3, 8, False),
     "sit": (2, 2, True), "jump": (4, 8, False), "fall": (2, 8, True), "land": (3, 8, False),
-    "dragged": (3, 6, True), "peek": (3, 6, False),
+    "dragged": (3, 6, True), "peek": (8, 5, False),
 }
 
 # Image generators sometimes draw a pose bigger or smaller than the rest.

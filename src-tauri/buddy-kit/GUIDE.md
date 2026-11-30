@@ -77,7 +77,8 @@ Every prompt shares these rules, so the clean-up script can do its job:
 | thumbsup | 4 | Saving a session, "Great work today" |
 | trophy | 4 | Earning a certificate, finishing the plan |
 | sad | 4 | A streak ended, skipping today |
-| talk, walk, run, turn, sit, jump, fall, land, dragged, peek | 2–6 | Desktop roaming |
+| peek | 8 | Desktop roaming: peeking in from the screen edge |
+| talk, walk, run, turn, sit, jump, fall, land, dragged | 2–6 | Desktop roaming |
 
 ### Essentials
 
@@ -288,11 +289,11 @@ Use the attached character exactly: same design, colors, proportions and pixel s
 Action: BEING PICKED UP by the back of the collar (no hand visible, the collar is pulled up). Dangling in the air, arms hanging, embarrassed or annoyed face. Legs swing: tilted left in frame 1, straight down in frame 2, tilted right in frame 3.
 ```
 
-**peek (3 frames)**
+**peek (8 frames)**
 ```text
-Use the attached character exactly: same design, colors, proportions and pixel size. Draw a sprite animation strip: ONE horizontal row of 3 frames, evenly spaced with wide gaps. Same character size in every frame, facing right. Pixel art: chunky square pixels, hard edges, 1-pixel dark outline, flat colors, no blur. Background: flat solid magenta #FF00FF. No checkerboard, shadows, ground line, borders, numbers or text. Landscape image.
+Use the attached character exactly: same design, colors, proportions and pixel size, and the SAME head size as in the standing poses (not a close-up). Draw a sprite animation strip: ONE horizontal row of 8 frames, evenly spaced with wide gaps. Same character size in every frame. Pixel art: chunky square pixels, hard edges, 1-pixel dark outline, flat colors, no blur. Background: flat solid magenta #FF00FF. No checkerboard, shadows, ground line, borders, numbers or text. Landscape image.
 
-Action: PEEKING in from the left edge of each frame, as if leaning around a wall. Only the head and one hand are visible; the rest is cut off at the left edge of the frame. Frame 1: only the top of the head and eyes. Frame 2: half the face. Frame 3: full head and hand, smiling.
+Action: PEEKING IN from the left edge of each frame, as if leaning around a wall. The left edge of each frame is the wall: anything past it is hidden (cut off with a straight vertical line). Frame 1: only the top of the hair is visible. Frame 2: the eyes appear, looking right. Frame 3: half the face, eyes looking up. Frame 4: half the face, eyes looking down. Frame 5: more of the head, looking right, curious. Frame 6: the whole head and one hand gripping the edge, looking at the viewer. Frame 7: same, a big smile. Frame 8: same, a tiny wave with the gripping hand.
 ```
 
 ## Step 3: Clean up the images

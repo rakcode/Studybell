@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api } from "../lib/api";
 import { RUN_SPEED, WALK_SPEED, bounds, buildShow, type Stage, type Step } from "../lib/roam";
 import { MascotSvg } from "./Mascot";
-import type { LoadedPack } from "../lib/buddy";
+import { animFor, currentPack, type LoadedPack } from "../lib/buddy";
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -96,10 +96,17 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
           setAction(step.action);
           if (step.flip !== undefined) setFlip(step.flip);
           if (step.bubble) setBubble(step.bubble);
-          for (let i = 0; i < (step.repeat ?? 1); i++) {
-            if (stopped.current) return;
-            setTake((n) => n + 1);
-            await sleep(step.ms);
+          {
+            // A long animation (e.g. a full peek with look-arounds) plays once, start to end.
+            const a = step.full && showPack ? animFor(showPack.pack, step.action) : null;
+            const long = a && a.action === step.action && a.anim.frames >= 6;
+            const times = long ? 1 : (step.repeat ?? 1);
+            const ms = long ? (a.anim.frames / Math.max(1, a.anim.fps)) * 1000 + 400 : step.ms;
+            for (let i = 0; i < times; i++) {
+              if (stopped.current) return;
+              setTake((n) => n + 1);
+              await sleep(ms);
+            }
           }
           setBubble(null);
           return;
@@ -126,11 +133,19 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
       }
     };
 
+    // The buddy this show uses: the previewed one ("Try now") or the one in use.
+    let showPack: LoadedPack | null = currentPack();
+
     (async () => {
-      if (packId === "ding") setPreview({ pack: null });
-      else if (packId) {
+      if (packId === "ding") {
+        showPack = null;
+        setPreview({ pack: null });
+      } else if (packId) {
         const pack = (await api.buddyPacks()).find((p) => p.id === packId);
-        if (pack) setPreview({ pack: { pack, images: await api.buddyImages(packId) } });
+        if (pack) {
+          showPack = { pack, images: await api.buddyImages(packId) };
+          setPreview({ pack: showPack });
+        }
       }
       const s = await api.buddyStage();
       stage.current = s;

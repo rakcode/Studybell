@@ -10,8 +10,12 @@ export type Stage = { x: number; y: number; width: number; height: number };
 /** One step of a show. Positions are the buddy window's top-left, in logical pixels. */
 export type Step =
   | { t: "place"; x: number; y: number; opacity?: number }
-  /** Play an action in place. `repeat` restarts it that many times (for one-shot animations like peek). */
-  | { t: "do"; action: string; ms: number; flip?: boolean; bubble?: string; repeat?: number }
+  /**
+   * Play an action in place. `repeat` restarts it that many times (for short
+   * one-shot animations). With `full`, a long animation (6+ frames) plays
+   * once from start to end instead, and `ms`/`repeat` only apply to short ones.
+   */
+  | { t: "do"; action: string; ms: number; flip?: boolean; bubble?: string; repeat?: number; full?: boolean }
   | { t: "walk"; to: number; run?: boolean }
   | { t: "fly"; toY: number; ms: number; action: string }
   | { t: "fade"; to: number; ms: number };
@@ -59,7 +63,7 @@ const entrances: Record<string, Entrance> = {
     home: b.maxX,
     steps: [
       { t: "place", x: b.maxX, y: b.bar },
-      { t: "do", action: "peek", ms: 750, flip: true, repeat: 2 + Math.floor(r() * 2) },
+      { t: "do", action: "peek", ms: 750, flip: true, repeat: 2 + Math.floor(r() * 2), full: true },
       { t: "do", action: "idle", ms: 600, flip: true },
     ],
   }),
