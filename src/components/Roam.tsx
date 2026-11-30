@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { dragUntilDropped, windowPos } from "../lib/drag";
 import { api } from "../lib/api";
 import { RUN_SPEED, SPRITE, WALK_SPEED, bounds, buildShow, type Stage, type Step } from "../lib/roam";
 import { MascotSvg } from "./Mascot";
@@ -26,6 +26,7 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
   const pos = useRef({ x: 0, y: 0 });
   const held = useRef(false); // being dragged: the show waits
   const stage = useRef<Stage | null>(null);
+  const drop = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
     // Each run gets its own flag: React may start this effect twice (dev mode),
@@ -55,6 +56,10 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
     /** Wait until the window is where we last asked it to be. */
     const settled = async () => {
       while (inFlight || pending) await (inFlight ?? sleep(10));
+    };
+    // The show never changes the pose while the buddy is held: it dangles until dropped.
+    const pose = (a: string) => {
+      if (!held.current) setAction(a);
     };
     const waitWhileHeld = async () => {
       while (held.current && !stopped.current) await sleep(80);
@@ -102,7 +107,7 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
         }
         case "do":
           await settled();
-          setAction(step.action);
+          pose(step.action);
           if (step.flip !== undefined) setFlip(step.flip);
           if (step.bubble) setBubble(step.bubble);
           {
@@ -113,7 +118,7 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
             const ms = long ? (a.anim.frames / Math.max(1, a.anim.fps)) * 1000 + 400 : step.ms;
             for (let i = 0; i < times; i++) {
               if (stopped.current) return;
-              setTake((n) => n + 1);
+              if (!held.current) setTake((n) => n + 1);
               await sleep(ms);
             }
           }
@@ -123,15 +128,15 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
           const dx = step.to - pos.current.x;
           if (Math.abs(dx) < 2) return;
           setFlip(dx < 0); // walk and run are drawn facing right
-          setAction(step.run ? "run" : "walk");
+          pose(step.run ? "run" : "walk");
           await glide(step.to, pos.current.y, (Math.abs(dx) / (step.run ? RUN_SPEED : WALK_SPEED)) * 1000);
           // Come to a stop: stand still for a beat before doing anything else.
-          setAction("idle");
+          pose("idle");
           await sleep(250);
           return;
         }
         case "fly":
-          setAction(step.action);
+          pose(step.action);
           await glide(pos.current.x, step.toY, step.ms, (t) => t * t); // gravity-ish
           return;
         case "fade":
@@ -166,17 +171,15 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
       if (!stopped.current) onDone();
     })();
 
-    // Dragging: dangle while the window moves, then fall back onto the bar.
-    let quiet: ReturnType<typeof setTimeout> | undefined;
-    const un = getCurrentWindow().onMoved(({ payload }) => {
-      if (!held.current) return;
-      getCurrentWindow()
-        .scaleFactor()
-        .then((f) => (pos.current = { x: payload.x / f, y: payload.y / f }));
-      clearTimeout(quiet);
-      quiet = setTimeout(async () => {
+    // Dropped after a drag: fall back onto the bar from wherever it was let go.
+    drop.current = async () => {
+        if (stopped.current) return;
+        pos.current = await windowPos();
         const s = stage.current;
-        if (!s) return;
+        if (!s) {
+          held.current = false;
+          return;
+        }
         const b = bounds(s);
         setAction("fall");
         const fromY = pos.current.y;
@@ -198,13 +201,11 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
         await sleep(450);
         setAction("idle");
         held.current = false;
-      }, 350);
-    });
+    };
 
     return () => {
       stopped.current = true;
-      clearTimeout(quiet);
-      un.then((f) => f());
+      drop.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -218,10 +219,10 @@ export function Roam({ onDone, packId }: { onDone: () => void; packId?: string |
     const d = down.current;
     if (d && Math.hypot(e.screenX - d.x, e.screenY - d.y) > 4) {
       down.current = null;
-      held.current = true;
+      held.current = true; // the show pauses and the buddy dangles until it's dropped
       setAction("dragged");
       setBubble(null);
-      getCurrentWindow().startDragging();
+      dragUntilDropped().then(() => drop.current?.());
     }
   };
   const onMouseUp = () => {
