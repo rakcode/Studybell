@@ -1399,7 +1399,7 @@ pub fn progress_report(conn: &Connection) -> Result<String> {
         "Started {} · {} weeks · {done}/{total} items done ({}%) · report generated {}\n\n",
         v.start_date,
         v.total_weeks,
-        if total > 0 { done * 100 / total } else { 0 },
+        (done * 100).checked_div(total).unwrap_or(0),
         v.today
     );
     let earned: Vec<_> = v
@@ -1410,7 +1410,7 @@ pub fn progress_report(conn: &Connection) -> Result<String> {
     if !earned.is_empty() {
         md += "## Certificates earned\n\n";
         for (c, e) in earned {
-            md += &format!("- **{}** — {}", c.title, &e.earned_at);
+            md += &format!("- **{}** — {}", c.title, e.earned_at);
             if !e.url.is_empty() {
                 md += &format!(" · [verify]({})", e.url);
             }
