@@ -1,4 +1,4 @@
-//! Custom buddies: sprite images the user uploads to replace Ding.
+//! Buddies: Missy (built in) and custom sprite packs the user uploads.
 //!
 //! A pack lives in `<data>/buddies/<id>/` as `pack.json` plus PNG files. Each
 //! animation (one per action) points at a PNG and a row in it, so a pack can be
@@ -45,7 +45,134 @@ pub const ACTIONS: &[&str] = &[
     "peek",
 ];
 pub const MODES: &[&str] = &["roam", "corner", "app"];
-pub const BUILT_IN: &str = "ding";
+/// Missy comes with Studybell (and is the default buddy). Her pack ships inside
+/// the app and is written to the buddies folder on start-up.
+pub const MISSY: &str = "missy";
+/// Bump when Missy's files change, so existing installs get the new ones.
+const MISSY_VERSION: &str = "1";
+const MISSY_FILES: &[(&str, &[u8])] = &[
+    ("pack.json", include_bytes!("../buddies/missy/pack.json")),
+    (
+        "strip-angry.png",
+        include_bytes!("../buddies/missy/strip-angry.png"),
+    ),
+    (
+        "strip-cheer.png",
+        include_bytes!("../buddies/missy/strip-cheer.png"),
+    ),
+    (
+        "strip-clap.png",
+        include_bytes!("../buddies/missy/strip-clap.png"),
+    ),
+    (
+        "strip-coffee.png",
+        include_bytes!("../buddies/missy/strip-coffee.png"),
+    ),
+    (
+        "strip-covereyes.png",
+        include_bytes!("../buddies/missy/strip-covereyes.png"),
+    ),
+    (
+        "strip-curious.png",
+        include_bytes!("../buddies/missy/strip-curious.png"),
+    ),
+    (
+        "strip-dragged.png",
+        include_bytes!("../buddies/missy/strip-dragged.png"),
+    ),
+    (
+        "strip-fall.png",
+        include_bytes!("../buddies/missy/strip-fall.png"),
+    ),
+    (
+        "strip-focus.png",
+        include_bytes!("../buddies/missy/strip-focus.png"),
+    ),
+    (
+        "strip-giggle.png",
+        include_bytes!("../buddies/missy/strip-giggle.png"),
+    ),
+    (
+        "strip-idle.png",
+        include_bytes!("../buddies/missy/strip-idle.png"),
+    ),
+    (
+        "strip-jump.png",
+        include_bytes!("../buddies/missy/strip-jump.png"),
+    ),
+    (
+        "strip-land.png",
+        include_bytes!("../buddies/missy/strip-land.png"),
+    ),
+    (
+        "strip-laugh.png",
+        include_bytes!("../buddies/missy/strip-laugh.png"),
+    ),
+    (
+        "strip-peek.png",
+        include_bytes!("../buddies/missy/strip-peek.png"),
+    ),
+    (
+        "strip-point.png",
+        include_bytes!("../buddies/missy/strip-point.png"),
+    ),
+    (
+        "strip-run.png",
+        include_bytes!("../buddies/missy/strip-run.png"),
+    ),
+    (
+        "strip-sad.png",
+        include_bytes!("../buddies/missy/strip-sad.png"),
+    ),
+    (
+        "strip-sit.png",
+        include_bytes!("../buddies/missy/strip-sit.png"),
+    ),
+    (
+        "strip-sleep.png",
+        include_bytes!("../buddies/missy/strip-sleep.png"),
+    ),
+    (
+        "strip-stretch.png",
+        include_bytes!("../buddies/missy/strip-stretch.png"),
+    ),
+    (
+        "strip-talk.png",
+        include_bytes!("../buddies/missy/strip-talk.png"),
+    ),
+    (
+        "strip-thumbsup.png",
+        include_bytes!("../buddies/missy/strip-thumbsup.png"),
+    ),
+    (
+        "strip-timesup.png",
+        include_bytes!("../buddies/missy/strip-timesup.png"),
+    ),
+    (
+        "strip-trophy.png",
+        include_bytes!("../buddies/missy/strip-trophy.png"),
+    ),
+    (
+        "strip-turn.png",
+        include_bytes!("../buddies/missy/strip-turn.png"),
+    ),
+    (
+        "strip-walk.png",
+        include_bytes!("../buddies/missy/strip-walk.png"),
+    ),
+    (
+        "strip-wave.png",
+        include_bytes!("../buddies/missy/strip-wave.png"),
+    ),
+    (
+        "strip-worried.png",
+        include_bytes!("../buddies/missy/strip-worried.png"),
+    ),
+    (
+        "strip-write.png",
+        include_bytes!("../buddies/missy/strip-write.png"),
+    ),
+];
 
 const MAX_FILE_BYTES: u64 = 20 * 1024 * 1024;
 const MAX_SIDE: u32 = 16_384;
@@ -66,7 +193,7 @@ impl Default for BuddySettings {
     fn default() -> Self {
         Self {
             mode: "corner".into(),
-            pack: BUILT_IN.into(),
+            pack: MISSY.into(),
             roam_minutes: 30,
         }
     }
@@ -121,6 +248,9 @@ pub struct Pack {
     pub sizes: BTreeMap<String, [u32; 2]>,
     /// Changes whenever an image file is written, so previews know to reload.
     pub rev: u64,
+    /// Comes with Studybell: can't be edited or deleted.
+    #[serde(rename = "builtIn")]
+    pub built_in: bool,
 }
 
 // ---------------------------------------------------------------- pure checks
@@ -252,8 +382,7 @@ fn check_action(action: &str) -> Result<()> {
 }
 
 fn check_id(id: &str) -> Result<()> {
-    if id != BUILT_IN
-        && !id.is_empty()
+    if !id.is_empty()
         && id
             .chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
@@ -278,6 +407,28 @@ fn check_file_name(name: &str) -> Result<()> {
 }
 
 // ---------------------------------------------------------------- storage
+
+/// Write Missy's pack into the buddies folder if it's missing or out of date.
+pub fn install_bundled(root: &Path) -> Result<()> {
+    let d = root.join(MISSY);
+    let marker = d.join(".bundled");
+    if std::fs::read_to_string(&marker).ok().as_deref() == Some(MISSY_VERSION) {
+        return Ok(());
+    }
+    std::fs::create_dir_all(&d).map_err(err)?;
+    for (name, bytes) in MISSY_FILES {
+        std::fs::write(d.join(name), bytes).map_err(err)?;
+    }
+    std::fs::write(marker, MISSY_VERSION).map_err(err)
+}
+
+fn check_editable(id: &str) -> Result<()> {
+    if id == MISSY {
+        Err("Missy comes with Studybell and can't be changed. Make your own buddy to customise one.".into())
+    } else {
+        Ok(())
+    }
+}
 
 pub fn root(data_dir: &Path) -> PathBuf {
     data_dir.join("buddies")
@@ -348,6 +499,7 @@ pub fn pack(root: &Path, id: &str) -> Result<Pack> {
         manifest,
         sizes,
         rev,
+        built_in: id == MISSY,
     })
 }
 
@@ -393,12 +545,14 @@ pub fn create(root: &Path, name: &str) -> Result<Pack> {
 }
 
 pub fn rename(root: &Path, id: &str, name: &str) -> Result<Pack> {
+    check_editable(id)?;
     let mut m = load(root, id)?;
     m.name = clean_name(name)?;
     save(root, id, &m)
 }
 
 pub fn delete(root: &Path, id: &str) -> Result<()> {
+    check_editable(id)?;
     let d = dir(root, id)?;
     if d.exists() {
         std::fs::remove_dir_all(d).map_err(err)?;
@@ -414,6 +568,7 @@ pub fn set_strip(
     src: &Path,
     frames: Option<u32>,
 ) -> Result<Pack> {
+    check_editable(id)?;
     check_action(action)?;
     let mut m = load(root, id)?;
     let (bytes, (w, h)) = read_png(src)?;
@@ -474,6 +629,7 @@ pub fn set_options(
     fps: u32,
     looped: Option<bool>,
 ) -> Result<Pack> {
+    check_editable(id)?;
     if !(1..=60).contains(&fps) {
         return Err("Speed must be 1–60 frames per second".into());
     }
@@ -488,6 +644,7 @@ pub fn set_options(
 }
 
 pub fn remove_anim(root: &Path, id: &str, action: &str) -> Result<Pack> {
+    check_editable(id)?;
     let mut m = load(root, id)?;
     if let Some(a) = m.animations.remove(action) {
         if !m.animations.values().any(|o| o.file == a.file) {
@@ -592,13 +749,17 @@ pub fn import_sheet(root: &Path, json_path: &Path) -> Result<Pack> {
 /// The "make your own buddy" kit: a guide with every prompt, the clean-up
 /// script and an example buddy.json. Written to `<dir>/studybell-buddy-kit/`.
 pub fn save_kit(dir: &Path) -> Result<PathBuf> {
-    const FILES: &[(&str, &str)] = &[
-        ("GUIDE.md", include_str!("../buddy-kit/GUIDE.md")),
+    const FILES: &[(&str, &[u8])] = &[
+        ("GUIDE.md", include_bytes!("../buddy-kit/GUIDE.md")),
         (
             "make_strips.py",
-            include_str!("../buddy-kit/make_strips.py"),
+            include_bytes!("../buddy-kit/make_strips.py"),
         ),
-        ("buddy.json", include_str!("../buddy-kit/buddy.json")),
+        ("buddy.json", include_bytes!("../buddy-kit/buddy.json")),
+        (
+            "missy-character.png",
+            include_bytes!("../buddy-kit/missy-character.png"),
+        ),
     ];
     let out = dir.join("studybell-buddy-kit");
     std::fs::create_dir_all(&out)
@@ -813,9 +974,41 @@ mod tests {
     }
 
     #[test]
+    fn missy_is_installed_valid_and_read_only() {
+        let root = tmp();
+        install_bundled(&root).unwrap();
+        install_bundled(&root).unwrap(); // second run is a no-op
+        let p = pack(&root, MISSY).unwrap();
+        assert!(p.built_in);
+        assert_eq!(p.manifest.name, "Missy");
+        let frame = p.manifest.frame.unwrap();
+        for (action, a) in &p.manifest.animations {
+            check_action(action).unwrap();
+            check_anim(action, frame, (p.sizes[&a.file][0], p.sizes[&a.file][1]), a).unwrap();
+        }
+        assert_eq!(
+            p.manifest.animations.len(),
+            ACTIONS.len(),
+            "Missy has every action"
+        );
+        assert!(delete(&root, MISSY).is_err());
+        assert!(rename(&root, MISSY, "X").is_err());
+        assert_eq!(
+            BuddySettings::default().pack,
+            MISSY,
+            "Missy is the default buddy"
+        );
+    }
+
+    #[test]
     fn kit_is_complete_and_its_example_imports() {
         let out = save_kit(&tmp()).unwrap();
-        for f in ["GUIDE.md", "make_strips.py", "buddy.json"] {
+        for f in [
+            "GUIDE.md",
+            "make_strips.py",
+            "buddy.json",
+            "missy-character.png",
+        ] {
             assert!(out.join(f).exists(), "{f}");
         }
         // The example lists every action the app knows, and nothing else.

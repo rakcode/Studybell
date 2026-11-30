@@ -2,13 +2,16 @@
 
 Your buddy keeps you company in Studybell: on the home screen, on reminders, on the lock screen and on your desktop while you study. This kit helps you make one from a photo or an idea, using an AI image generator (ChatGPT, Gemini, or any tool that can edit an image you give it).
 
+**Missy**, the buddy that comes with Studybell, was made exactly this way: one character sheet, then one ChatGPT image per action, cleaned up with this script. Her character sheet and `buddy.json` are in the kit as an example.
+
 **What's in the kit**
 
 | File | What it's for |
 |---|---|
 | `GUIDE.md` | This guide, with every prompt you need |
 | `make_strips.py` | Cleans up the generated images and writes `buddy.json` for you |
-| `buddy.json` | A complete example of the file Studybell imports (30 actions) |
+| `buddy.json` | Missy's `buddy.json`: a complete example of the file Studybell imports (30 actions) |
+| `missy-character.png` | Missy's character sheet, the reference all her actions were generated from |
 
 **The short version**
 
@@ -342,11 +345,11 @@ You can use any pixel-art or image editor instead of the script.
 
 ## The buddy.json format
 
-`buddy.json` names your buddy and lists each action's image, frames and speed. The example in this kit lists all 30 actions; remove the ones you don't have.
+`buddy.json` names your buddy and lists each action's image, frames and speed. The example in this kit is Missy's, with all 30 actions; yours only needs the ones you have.
 
 ```json
 {
-  "name": "My Buddy",
+  "name": "Missy",
   "frame": { "width": 192, "height": 192 },
   "animations": {
     "idle": { "file": "strip-idle.png", "row": 0, "frames": 4, "fps": 5, "loop": true },

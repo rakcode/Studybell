@@ -293,6 +293,10 @@ pub fn run() {
         .setup(move |app| {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
+            // Missy, the buddy that comes with Studybell.
+            if let Err(e) = buddy::install_bundled(&buddy::root(&data_dir)) {
+                eprintln!("Could not install the built-in buddy: {e}");
+            }
             let conn =
                 db::open(&data_dir.join("tracker.db")).map_err(|e| format!("Database: {e}"))?;
 

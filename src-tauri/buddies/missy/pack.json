@@ -1,0 +1,220 @@
+{
+  "name": "Missy",
+  "frame": {
+    "width": 192,
+    "height": 192
+  },
+  "animations": {
+    "idle": {
+      "file": "strip-idle.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    },
+    "focus": {
+      "file": "strip-focus.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "wave": {
+      "file": "strip-wave.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "timesup": {
+      "file": "strip-timesup.png",
+      "row": 0,
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "write": {
+      "file": "strip-write.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "stretch": {
+      "file": "strip-stretch.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "coffee": {
+      "file": "strip-coffee.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "point": {
+      "file": "strip-point.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "covereyes": {
+      "file": "strip-covereyes.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    },
+    "cheer": {
+      "file": "strip-cheer.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "curious": {
+      "file": "strip-curious.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    },
+    "worried": {
+      "file": "strip-worried.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "angry": {
+      "file": "strip-angry.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "sleep": {
+      "file": "strip-sleep.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "giggle": {
+      "file": "strip-giggle.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "laugh": {
+      "file": "strip-laugh.png",
+      "row": 0,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "clap": {
+      "file": "strip-clap.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "thumbsup": {
+      "file": "strip-thumbsup.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "trophy": {
+      "file": "strip-trophy.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "sad": {
+      "file": "strip-sad.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "talk": {
+      "file": "strip-talk.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "walk": {
+      "file": "strip-walk.png",
+      "row": 0,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "file": "strip-run.png",
+      "row": 0,
+      "frames": 6,
+      "fps": 12,
+      "loop": true
+    },
+    "turn": {
+      "file": "strip-turn.png",
+      "row": 0,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "sit": {
+      "file": "strip-sit.png",
+      "row": 0,
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "jump": {
+      "file": "strip-jump.png",
+      "row": 0,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "fall": {
+      "file": "strip-fall.png",
+      "row": 0,
+      "frames": 2,
+      "fps": 8,
+      "loop": true
+    },
+    "land": {
+      "file": "strip-land.png",
+      "row": 0,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "dragged": {
+      "file": "strip-dragged.png",
+      "row": 0,
+      "frames": 3,
+      "fps": 6,
+      "loop": true
+    },
+    "peek": {
+      "file": "strip-peek.png",
+      "row": 0,
+      "frames": 8,
+      "fps": 5,
+      "loop": false,
+      "edge": 68
+    }
+  }
+}

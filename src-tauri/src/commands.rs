@@ -185,7 +185,14 @@ pub fn get_settings(s: S) -> Result<AppSettings> {
         reminder: scheduler::reminder_settings(&conn),
         theme: db::setting_json(&conn, "theme").unwrap_or_else(|| "system".into()),
         onboarded: db::setting_json(&conn, "onboarded").unwrap_or(false),
-        buddy: db::setting_json(&conn, "buddy").unwrap_or_default(),
+        buddy: {
+            let mut b: BuddySettings = db::setting_json(&conn, "buddy").unwrap_or_default();
+            // Ding, the old built-in bell, is gone: anyone who had it gets Missy.
+            if b.pack == "ding" {
+                b.pack = buddy::MISSY.into();
+            }
+            b
+        },
     })
 }
 
@@ -541,14 +548,14 @@ pub fn buddy_rename(app: AppHandle, s: S, id: String, name: String) -> Result<bu
     Ok(p)
 }
 
-/// Delete a pack; if it was in use, switch back to Ding.
+/// Delete a pack; if it was in use, switch back to Missy.
 #[tauri::command]
 pub fn buddy_delete(app: AppHandle, s: S, id: String) -> Result<()> {
     buddy::delete(&buddy_root(&s), &id)?;
     let conn = s.db.lock().unwrap();
     let mut b: BuddySettings = db::setting_json(&conn, "buddy").unwrap_or_default();
     if b.pack == id {
-        b.pack = buddy::BUILT_IN.into();
+        b.pack = buddy::MISSY.into();
         db::set_setting_json(&conn, "buddy", &b)?;
         drop(conn);
         let _ = app.emit("settings-changed", ());
