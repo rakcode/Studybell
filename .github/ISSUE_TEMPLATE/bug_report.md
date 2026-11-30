@@ -15,7 +15,7 @@ labels: bug
 
 **Environment**
 - App version:
-- Windows version (10/11, build):
+- OS and version (e.g. Windows 11 23H2, macOS 14.5, Ubuntu 24.04):
 
 **For plan import problems:** exact error message (and the plan JSON if you can share it, with private details removed)
 
