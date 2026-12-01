@@ -11,6 +11,7 @@ import { Settings } from "./views/Settings";
 import { FirstRun } from "./views/FirstRun";
 import { Builder } from "./views/Builder";
 import { LockScreen } from "./components/Lock";
+import { RecallHost } from "./components/Recall";
 
 const NAV: { name: Route["name"]; label: string; icon: IconName }[] = [
   { name: "today", label: "Today", icon: "today" },
@@ -127,6 +128,7 @@ export default function App() {
         </div>
       </main>
       <CommandPalette />
+      <RecallHost />
     </div>
   );
 }

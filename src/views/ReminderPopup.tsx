@@ -153,7 +153,13 @@ export function ReminderPopup() {
           ) : (
             <div className="rounded-lg bg-paper px-3 py-2.5 text-[13px] text-ink-2">All scheduled chapters are done. Tasks or today's notes?</div>
           )}
-          <p className="mt-2 line-clamp-1 text-[12px] text-ink-3 italic">{week?.focus}</p>
+          {v.reviews.length > 0 ? (
+            <p className="mt-2 line-clamp-1 text-[12px] text-ink-2">
+              Plus {v.reviews.length} quick review{v.reviews.length === 1 ? "" : "s"} to keep it fresh
+            </p>
+          ) : (
+            <p className="mt-2 line-clamp-1 text-[12px] text-ink-3 italic">{week?.focus}</p>
+          )}
         </div>
       )}
 

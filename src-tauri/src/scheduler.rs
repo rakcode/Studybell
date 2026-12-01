@@ -151,6 +151,17 @@ pub fn toast_text(conn: &Connection, kind: ReminderKind) -> (String, String) {
                 }
                 None => format!("Week {wk} · everything scheduled is done 🎉"),
             };
+            let body = match v.reviews.len() {
+                0 => body,
+                1 => format!(
+                    "{body}
+Plus 1 quick review"
+                ),
+                r => format!(
+                    "{body}
+Plus {r} quick reviews"
+                ),
+            };
             ("Time to learn".into(), body)
         }
     }
