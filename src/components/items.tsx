@@ -4,6 +4,8 @@ import { useApp } from "../lib/store";
 import { fmtDate, fmtDuration } from "../lib/format";
 import { Checkbox, Icon } from "./ui";
 import { useAutosave } from "./notes";
+import { openRecall } from "./Recall";
+import { key } from "../lib/plan";
 
 export function useToggles() {
   const { refresh, confirm, toast } = useApp();
@@ -19,6 +21,8 @@ export function useToggles() {
     try {
       await api.setChapterComplete(course.id, ch.id, done);
       await refresh();
+      // Straight after finishing is the best moment for a first recall check.
+      if (done) openRecall([key(course.id, ch.id)]);
     } catch (e) {
       toast(String(e), "error");
     }

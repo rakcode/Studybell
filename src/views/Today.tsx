@@ -8,6 +8,10 @@ import { ChapterRow, TaskRow, useToggles } from "../components/items";
 import { Mascot, MascotSvg, moodFor } from "../components/Mascot";
 import { FinishSession, fmtMins, useElapsed } from "../components/Session";
 import { Timeline } from "../components/Timeline";
+import { openRecall, ordinal } from "../components/Recall";
+import { key } from "../lib/plan";
+import { KINDS, countdown, useExams } from "./Exams";
+import { localDate } from "../lib/format";
 
 function WeekCard({ week, title = "This week" }: { week: WeekView; title?: string }) {
   const { lookup } = useApp();
@@ -47,6 +51,7 @@ function FinishModal({ v, onClose }: { v: PlanView; onClose: () => void }) {
             onFinished={async (s) => {
               onClose();
               await refresh();
+              openRecall(); // recall checks for what you just finished
               toast(`Session saved: ${fmtMins(s.minutes ?? 0)}${s.items.length ? `, ${s.items.length} done` : ""}`);
             }}
             onCancel={async () => {
@@ -178,6 +183,71 @@ function Greeting({ v }: { v: PlanView }) {
   );
 }
 
+/** Exams and quizzes in the next two weeks. */
+function ComingUp() {
+  const exams = useExams();
+  const { go } = useApp();
+  const today = localDate();
+  const soon = (exams ?? []).filter((e) => e.date >= today && daysBetween(today, e.date) <= 14).slice(0, 3);
+  if (!soon.length) return null;
+  return (
+    <Card className="p-4">
+      <div className="mb-2 flex items-baseline justify-between">
+        <Eyebrow>Coming up</Eyebrow>
+        <button onClick={() => go({ name: "exams" })} className="text-[12px] text-ink-3 hover:text-accent">
+          All dates
+        </button>
+      </div>
+      <div className="space-y-2">
+        {soon.map((e) => {
+          const d = daysBetween(today, e.date);
+          return (
+            <div key={e.id} className="flex items-baseline gap-2 text-[13px]">
+              <span className="min-w-0 flex-1 truncate">
+                {e.title} <span className="text-[11.5px] text-ink-3">{KINDS.find((k) => k.k === e.kind)?.label.toLowerCase()}</span>
+              </span>
+              <span className={`shrink-0 text-[12px] tabular ${d <= 3 ? "font-medium text-amber" : "text-ink-3"}`}>{countdown(e.date, today)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+/** Chapters due for a recall check or review today. */
+function RecallCard({ v }: { v: PlanView }) {
+  const { lookup } = useApp();
+  const due = v.reviews.filter((r) => lookup.has(key(r.courseId, r.chapterId)));
+  if (!due.length) return null;
+  return (
+    <Card className="p-4">
+      <div className="mb-2 flex items-baseline justify-between">
+        <Eyebrow>Remember it</Eyebrow>
+        <span className="text-[12px] text-ink-3 tabular">{due.length} due</span>
+      </div>
+      <p className="mb-3 text-[12.5px] leading-snug text-ink-2">Recalling from memory is what makes it stick. A minute or two each.</p>
+      <div className="mb-3 space-y-1.5">
+        {due.slice(0, 4).map((r) => {
+          const e = lookup.get(key(r.courseId, r.chapterId))!;
+          return (
+            <button key={key(r.courseId, r.chapterId)} onClick={() => openRecall([key(r.courseId, r.chapterId)])} className="flex w-full items-baseline gap-2 text-left text-[13px] hover:text-accent">
+              <span className="min-w-0 flex-1 truncate">{e.chapter.title}</span>
+              <span className={`shrink-0 text-[11.5px] ${r.lastRating === "missed" ? "text-amber" : "text-ink-3"}`}>
+                {r.step === 0 && !r.lastRating ? "new" : r.lastRating === "missed" ? "retry" : `${ordinal(r.step + 1)} review`}
+              </span>
+            </button>
+          );
+        })}
+        {due.length > 4 && <div className="text-[12px] text-ink-3">and {due.length - 4} more</div>}
+      </div>
+      <Button variant="primary" className="w-full justify-center" onClick={() => openRecall()}>
+        Start {due.length === 1 ? "recall" : `${due.length} reviews`}
+      </Button>
+    </Card>
+  );
+}
+
 function ProgressPanel({ v, week }: { v: PlanView; week: WeekView }) {
   const { lookup } = useApp();
   const phase = v.phases.find((p) => p.weeks.some((w) => w.week === week.week))!;
@@ -256,6 +326,11 @@ function Complete({ v }: { v: PlanView }) {
           <SessionCard v={v} />
         </div>
       )}
+      {v.reviews.length > 0 && (
+        <div className="mb-8 max-w-[360px]">
+          <RecallCard v={v} />
+        </div>
+      )}
       <Eyebrow className="mb-4">Timeline</Eyebrow>
       <Timeline />
     </>
@@ -296,6 +371,8 @@ export function Today() {
         </div>
         <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
           <Greeting v={v} />
+          <ComingUp />
+          <RecallCard v={v} />
           <ProgressPanel v={v} week={week} />
           <WeekCard week={week} />
         </aside>

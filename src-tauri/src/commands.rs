@@ -71,6 +71,58 @@ pub fn set_chapter_complete(
     Ok(r)
 }
 
+/// Save a recall check and schedule the next review. Returns the next due date.
+#[tauri::command]
+pub fn record_review(
+    app: AppHandle,
+    s: S,
+    course_id: String,
+    chapter_id: String,
+    rating: String,
+    answer: String,
+) -> Result<String> {
+    let conn = s.db.lock().unwrap();
+    let due = crate::review::record(
+        &conn,
+        &course_id,
+        &chapter_id,
+        &rating,
+        &answer,
+        &service::now_iso(),
+        service::today(),
+    )?;
+    drop(conn);
+    react(
+        &app,
+        match rating.as_str() {
+            "got" => "thumbsup",
+            "partly" => "curious",
+            _ => "worried",
+        },
+    );
+    crate::data_changed(&app);
+    Ok(due)
+}
+
+#[tauri::command]
+pub fn list_exams(s: S) -> Result<Vec<crate::exams::Exam>> {
+    crate::exams::list(&s.db.lock().unwrap())
+}
+
+#[tauri::command]
+pub fn save_exam(app: AppHandle, s: S, exam: crate::exams::Exam) -> Result<i64> {
+    let id = crate::exams::save(&s.db.lock().unwrap(), &exam)?;
+    crate::data_changed(&app);
+    Ok(id)
+}
+
+#[tauri::command]
+pub fn delete_exam(app: AppHandle, s: S, id: i64) -> Result<()> {
+    crate::exams::delete(&s.db.lock().unwrap(), id)?;
+    crate::data_changed(&app);
+    Ok(())
+}
+
 /// Tell every window's buddy to play a short reaction (giggle, thumbsup, clap, laugh).
 fn react(app: &AppHandle, action: &str) {
     let _ = app.emit("buddy:react", action);

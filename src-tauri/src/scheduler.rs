@@ -151,6 +151,17 @@ pub fn toast_text(conn: &Connection, kind: ReminderKind) -> (String, String) {
                 }
                 None => format!("Week {wk} · everything scheduled is done 🎉"),
             };
+            let body = match v.reviews.len() {
+                0 => body,
+                1 => format!(
+                    "{body}
+Plus 1 quick review"
+                ),
+                r => format!(
+                    "{body}
+Plus {r} quick reviews"
+                ),
+            };
             ("Time to learn".into(), body)
         }
     }
@@ -216,6 +227,13 @@ fn tick(app: &AppHandle) {
     };
     if let Some(f) = fired {
         fire(app, f.kind);
+    }
+    let exam_alerts = {
+        let conn = st.db.lock().unwrap();
+        crate::exams::take_alerts(&conn, Local::now().naive_local())
+    };
+    for (title, body) in exam_alerts {
+        crate::notify(app, &title, &body);
     }
     crate::maybe_roam(app);
     auto_backup(&st);
