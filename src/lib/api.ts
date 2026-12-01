@@ -148,7 +148,31 @@ export type ReminderSettings = {
   behindEnabled: boolean;
 };
 
-export type AppSettings = { reminder: ReminderSettings; theme: "system" | "light" | "dark"; onboarded: boolean };
+export type BuddyMode = "roam" | "corner" | "app";
+export type BuddySettings = { mode: BuddyMode; pack: string; roamMinutes: number };
+export type AppSettings = { reminder: ReminderSettings; theme: "system" | "light" | "dark"; onboarded: boolean; buddy: BuddySettings };
+
+export type BuddyAnim = {
+  file: string;
+  row: number;
+  frames: number;
+  fps: number;
+  loop?: boolean | null;
+  /** Peek only: where the wall is in the frame (px from the left). */
+  edge?: number | null;
+};
+export type BuddyPack = {
+  id: string;
+  name: string;
+  frame: { width: number; height: number } | null;
+  animations: Record<string, BuddyAnim>;
+  /** Pixel size [width, height] of each image file. */
+  sizes: Record<string, [number, number]>;
+  /** Changes whenever an image is replaced. */
+  rev: number;
+  /** Comes with Studybell (Missy): can't be edited or deleted. */
+  builtIn: boolean;
+};
 
 export const api = {
   listPlans: () => invoke<PlanSummary[]>("list_plans"),
@@ -191,8 +215,26 @@ export const api = {
   activeSession: () => invoke<SessionView | null>("get_active_session"),
   finishSession: (items: ItemRef[]) => invoke<SessionView>("finish_session", { items }),
   cancelSession: () => invoke<void>("cancel_session"),
+  setSessionMinutes: (id: number, minutes: number) => invoke<SessionView>("set_session_minutes", { id, minutes }),
   buddyExpand: (expanded: boolean) => invoke<void>("buddy_expand", { expanded }),
   openMain: (view?: string) => invoke<void>("open_main", { view: view ?? null }),
   planJson: () => invoke<string | null>("get_plan_json"),
   savePlanJson: (json: string) => invoke<ImportResult>("save_plan_json", { json }),
+  buddyPacks: () => invoke<BuddyPack[]>("buddy_packs"),
+  buddyCreate: (name: string) => invoke<BuddyPack>("buddy_create", { name }),
+  buddyRename: (id: string, name: string) => invoke<BuddyPack>("buddy_rename", { id, name }),
+  buddyDelete: (id: string) => invoke<void>("buddy_delete", { id }),
+  buddySetStrip: (id: string, action: string, path: string, frames: number | null) =>
+    invoke<BuddyPack>("buddy_set_strip", { id, action, path, frames }),
+  buddySetOptions: (id: string, action: string, fps: number, looped: boolean | null) =>
+    invoke<BuddyPack>("buddy_set_options", { id, action, fps, looped }),
+  buddyRemoveAnim: (id: string, action: string) => invoke<BuddyPack>("buddy_remove_anim", { id, action }),
+  buddyImportSheet: (path: string) => invoke<BuddyPack>("buddy_import_sheet", { path }),
+  buddyImages: (id: string) => invoke<Record<string, string>>("buddy_images", { id }),
+  buddySaveKit: (dir: string) => invoke<string>("buddy_save_kit", { dir }),
+  buddyStage: () => invoke<{ x: number; y: number; width: number; height: number }>("buddy_stage"),
+  buddyMove: (x: number, y: number) => invoke<void>("buddy_move", { x, y }),
+  /** Play a roaming show now; `pack` previews a buddy that isn't in use. */
+  buddyRoamNow: (pack?: string) => invoke<void>("buddy_roam_now", { pack: pack ?? null }),
+  buddyRoamEnd: () => invoke<void>("buddy_roam_end"),
 };
