@@ -139,6 +139,8 @@ pub fn delete_plan(conn: &mut Connection, id: &str) -> Result<()> {
         "certificates",
         "daily_logs",
         "sessions",
+        "reviews",
+        "review_log",
     ] {
         tx.execute(&format!("DELETE FROM {t} WHERE plan_id=?1"), [id])
             .map_err(err)?;
@@ -317,6 +319,8 @@ pub struct PlanView {
     pub done_today: bool,
     /// Open chapters + tasks in weeks that already ended.
     pub behind_count: u32,
+    /// Recall checks and reviews due today or earlier.
+    pub reviews: Vec<crate::review::DueReview>,
 }
 
 pub fn week_start(start: NaiveDate, n: u32) -> NaiveDate {
@@ -671,6 +675,10 @@ pub fn plan_view(conn: &Connection, today: NaiveDate) -> Result<Option<PlanView>
         streak: streak(&dates, today),
         done_today: done_today(conn, &a.id, today),
         behind_count,
+        reviews: crate::review::due(conn, &a.id, today)?
+            .into_iter()
+            .filter(|r| a.plan.chapter(&r.course_id, &r.chapter_id).is_some())
+            .collect(),
     }))
 }
 
@@ -696,6 +704,11 @@ pub fn set_chapter_complete(
         params![pid, course, chapter, at],
     )
     .map_err(err)?;
+    if done {
+        crate::review::queue(conn, &pid, course, chapter, today())?;
+    } else {
+        crate::review::forget(conn, &pid, course, chapter)?;
+    }
     Ok(at)
 }
 
@@ -1253,6 +1266,7 @@ pub fn finish_session(conn: &Connection, items: &[ItemRef]) -> Result<SessionVie
                     params![a.id, c, ch, now],
                 )
                 .map_err(err)?;
+                crate::review::queue(conn, &a.id, c, ch, today())?;
                 if let Some((course, chap)) = a.plan.chapter(c, ch) {
                     titles.push(format!("{} · {}", course.title, chap.title));
                 }
@@ -1336,6 +1350,8 @@ const BACKUP_TABLES: &[&str] = &[
     "settings",
     "profile",
     "sessions",
+    "reviews",
+    "review_log",
 ];
 
 pub fn export_backup(conn: &Connection) -> Result<Value> {

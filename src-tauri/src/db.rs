@@ -74,6 +74,29 @@ fn migrations() -> Migrations<'static> {
         );
         "#,
         ),
+        M::up(
+            r#"
+        CREATE TABLE reviews(
+            plan_id TEXT NOT NULL,
+            course_id TEXT NOT NULL,
+            chapter_id TEXT NOT NULL,
+            step INTEGER NOT NULL DEFAULT 0,
+            due TEXT NOT NULL,
+            last_rating TEXT NULL,
+            last_at TEXT NULL,
+            PRIMARY KEY(plan_id, course_id, chapter_id)
+        );
+        CREATE TABLE review_log(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plan_id TEXT NOT NULL,
+            course_id TEXT NOT NULL,
+            chapter_id TEXT NOT NULL,
+            at TEXT NOT NULL,
+            rating TEXT NOT NULL,
+            answer_md TEXT NOT NULL DEFAULT ''
+        );
+        "#,
+        ),
     ])
 }
 
