@@ -104,6 +104,25 @@ pub fn record_review(
     Ok(due)
 }
 
+#[tauri::command]
+pub fn list_exams(s: S) -> Result<Vec<crate::exams::Exam>> {
+    crate::exams::list(&s.db.lock().unwrap())
+}
+
+#[tauri::command]
+pub fn save_exam(app: AppHandle, s: S, exam: crate::exams::Exam) -> Result<i64> {
+    let id = crate::exams::save(&s.db.lock().unwrap(), &exam)?;
+    crate::data_changed(&app);
+    Ok(id)
+}
+
+#[tauri::command]
+pub fn delete_exam(app: AppHandle, s: S, id: i64) -> Result<()> {
+    crate::exams::delete(&s.db.lock().unwrap(), id)?;
+    crate::data_changed(&app);
+    Ok(())
+}
+
 /// Tell every window's buddy to play a short reaction (giggle, thumbsup, clap, laugh).
 fn react(app: &AppHandle, action: &str) {
     let _ = app.emit("buddy:react", action);

@@ -1352,6 +1352,7 @@ const BACKUP_TABLES: &[&str] = &[
     "sessions",
     "reviews",
     "review_log",
+    "exams",
 ];
 
 pub fn export_backup(conn: &Connection) -> Result<Value> {

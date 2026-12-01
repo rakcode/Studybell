@@ -84,6 +84,22 @@ export type PlanView = {
 export type DueReview = { courseId: string; chapterId: string; step: number; due: string; lastRating: Rating | null };
 export type Rating = "got" | "partly" | "missed";
 
+export type ExamKind = "exam" | "quiz" | "assignment" | "other";
+export type Exam = {
+  id: number;
+  title: string;
+  kind: ExamKind;
+  /** YYYY-MM-DD */
+  date: string;
+  /** HH:MM */
+  time: string | null;
+  courseId: string | null;
+  notes: string;
+  /** Days before to remind (0 = on the day). */
+  remind: number[];
+  result: string;
+};
+
 export type PlanSummary = {
   id: string;
   title: string;
@@ -192,6 +208,9 @@ export const api = {
     invoke<string>("save_chapter_notes", { courseId, chapterId, notes }),
   recordReview: (courseId: string, chapterId: string, rating: Rating, answer: string) =>
     invoke<string>("record_review", { courseId, chapterId, rating, answer }),
+  listExams: () => invoke<Exam[]>("list_exams"),
+  saveExam: (exam: Exam) => invoke<number>("save_exam", { exam }),
+  deleteExam: (id: number) => invoke<void>("delete_exam", { id }),
   setTaskComplete: (taskId: string, done: boolean) => invoke<string | null>("set_task_complete", { taskId, done }),
   saveTaskNote: (taskId: string, note: string) => invoke<void>("save_task_note", { taskId, note }),
   setCertificate: (courseId: string, earnedAt: string | null, url: string) =>

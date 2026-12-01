@@ -8,6 +8,7 @@ export type Route =
   | { name: "plan" }
   | { name: "courses"; courseId?: string; chapterId?: string }
   | { name: "journal"; date?: string }
+  | { name: "exams" }
   | { name: "settings" }
   | { name: "builder"; mode: "new" | "edit" };
 

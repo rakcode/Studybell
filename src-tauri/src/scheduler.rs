@@ -228,6 +228,13 @@ fn tick(app: &AppHandle) {
     if let Some(f) = fired {
         fire(app, f.kind);
     }
+    let exam_alerts = {
+        let conn = st.db.lock().unwrap();
+        crate::exams::take_alerts(&conn, Local::now().naive_local())
+    };
+    for (title, body) in exam_alerts {
+        crate::notify(app, &title, &body);
+    }
     crate::maybe_roam(app);
     auto_backup(&st);
 }

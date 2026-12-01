@@ -7,6 +7,7 @@ import { Today } from "./views/Today";
 import { Plan } from "./views/Plan";
 import { Courses } from "./views/Courses";
 import { Journal } from "./views/Journal";
+import { Exams } from "./views/Exams";
 import { Settings } from "./views/Settings";
 import { FirstRun } from "./views/FirstRun";
 import { Builder } from "./views/Builder";
@@ -18,6 +19,7 @@ const NAV: { name: Route["name"]; label: string; icon: IconName }[] = [
   { name: "plan", label: "Plan", icon: "plan" },
   { name: "courses", label: "Courses", icon: "courses" },
   { name: "journal", label: "Journal", icon: "journal" },
+  { name: "exams", label: "Exams", icon: "clock" },
   { name: "settings", label: "Settings", icon: "settings" },
 ];
 
@@ -82,7 +84,7 @@ export default function App() {
         e.preventDefault();
         setPaletteOpen(!paletteOpen);
       }
-      if (e.ctrlKey && /^[1-5]$/.test(e.key)) {
+      if (e.ctrlKey && /^[1-6]$/.test(e.key)) {
         e.preventDefault();
         go({ name: NAV[Number(e.key) - 1].name } as Route);
       }
@@ -123,6 +125,7 @@ export default function App() {
           {route.name === "plan" && <Plan />}
           {route.name === "courses" && <Courses courseId={route.courseId} chapterId={route.chapterId} />}
           {route.name === "journal" && <Journal />}
+          {route.name === "exams" && <Exams />}
           {route.name === "settings" && <Settings />}
           {route.name === "builder" && <Builder mode={route.mode} />}
         </div>

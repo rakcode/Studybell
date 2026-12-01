@@ -1,6 +1,7 @@
 mod buddy;
 mod commands;
 mod db;
+mod exams;
 mod plan;
 mod profile;
 mod reminder;
@@ -367,6 +368,9 @@ pub fn run() {
             commands::import_plan,
             commands::set_active_plan,
             commands::record_review,
+            commands::list_exams,
+            commands::save_exam,
+            commands::delete_exam,
             commands::delete_plan,
             commands::set_start_override,
             commands::get_plan_view,

@@ -97,6 +97,21 @@ fn migrations() -> Migrations<'static> {
         );
         "#,
         ),
+        M::up(
+            r#"
+        CREATE TABLE exams(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'exam',
+            date TEXT NOT NULL,
+            time TEXT NULL,
+            course_id TEXT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            remind TEXT NOT NULL DEFAULT '[7,1,0]',
+            result TEXT NOT NULL DEFAULT ''
+        );
+        "#,
+        ),
     ])
 }
 

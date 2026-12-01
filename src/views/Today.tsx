@@ -10,6 +10,8 @@ import { FinishSession, fmtMins, useElapsed } from "../components/Session";
 import { Timeline } from "../components/Timeline";
 import { openRecall, ordinal } from "../components/Recall";
 import { key } from "../lib/plan";
+import { KINDS, countdown, useExams } from "./Exams";
+import { localDate } from "../lib/format";
 
 function WeekCard({ week, title = "This week" }: { week: WeekView; title?: string }) {
   const { lookup } = useApp();
@@ -181,6 +183,38 @@ function Greeting({ v }: { v: PlanView }) {
   );
 }
 
+/** Exams and quizzes in the next two weeks. */
+function ComingUp() {
+  const exams = useExams();
+  const { go } = useApp();
+  const today = localDate();
+  const soon = (exams ?? []).filter((e) => e.date >= today && daysBetween(today, e.date) <= 14).slice(0, 3);
+  if (!soon.length) return null;
+  return (
+    <Card className="p-4">
+      <div className="mb-2 flex items-baseline justify-between">
+        <Eyebrow>Coming up</Eyebrow>
+        <button onClick={() => go({ name: "exams" })} className="text-[12px] text-ink-3 hover:text-accent">
+          All dates
+        </button>
+      </div>
+      <div className="space-y-2">
+        {soon.map((e) => {
+          const d = daysBetween(today, e.date);
+          return (
+            <div key={e.id} className="flex items-baseline gap-2 text-[13px]">
+              <span className="min-w-0 flex-1 truncate">
+                {e.title} <span className="text-[11.5px] text-ink-3">{KINDS.find((k) => k.k === e.kind)?.label.toLowerCase()}</span>
+              </span>
+              <span className={`shrink-0 text-[12px] tabular ${d <= 3 ? "font-medium text-amber" : "text-ink-3"}`}>{countdown(e.date, today)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 /** Chapters due for a recall check or review today. */
 function RecallCard({ v }: { v: PlanView }) {
   const { lookup } = useApp();
@@ -337,6 +371,7 @@ export function Today() {
         </div>
         <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
           <Greeting v={v} />
+          <ComingUp />
           <RecallCard v={v} />
           <ProgressPanel v={v} week={week} />
           <WeekCard week={week} />
