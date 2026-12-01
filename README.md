@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon.svg" width="88" alt="Studybell logo" />
+  <img src="src-tauri/icons/128x128@2x.png" width="88" alt="Studybell logo" />
 </p>
 
 <h1 align="center">Studybell</h1>
