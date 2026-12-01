@@ -27,7 +27,7 @@ function Sidebar() {
   return (
     <aside className="flex w-[220px] shrink-0 flex-col border-r border-line bg-paper px-3 py-4">
       <div className="mb-5 flex items-center gap-2.5 px-2">
-        <img src="/icon.svg" alt="" className="h-7 w-7" />
+        <img src="/icon.png" alt="" className="h-7 w-7" />
         <span className="font-serif text-[17px] font-semibold tracking-[-0.01em]">Studybell</span>
       </div>
       <button
